@@ -17,7 +17,7 @@ from yylogs.encounter_vitals import MiaoVitals,Steady
 ISSUES=(ValueError,TypeError,KeyError,OSError,AttributeError,IndexError,RecursionError,OverflowError)
 EMPTY='未找到 YYLOGS 数据目录  ·  正在自动查找，也可导入战报复盘'
 WAITING='已找到 YYLOGS  ·  等待实时数据'
-SOURCE_NAMES=('战鉴','ZhanJian','YYLogs')
+SOURCE_NAMES=('YYLOGS-Packet','战鉴','ZhanJian','YYLogs')
 
 def read_map(file,limit=65536):
     if file.is_symlink() or file.is_junction() or not file.is_file() or file.stat().st_size>limit:return {}

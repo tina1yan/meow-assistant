@@ -248,7 +248,7 @@ def build_shell(w,account):
     if pending is not None and (not w.repo.workspace or pending!=Path(w.repo.workspace).resolve()):
         w.storage_pending_label.setText('重启后保存到：'+str(pending));w.storage_pending_label.show()
     settings_inner.addWidget(appearance)
-    versions,version_box=panel('YYLOGS 更新',None)
+    versions,version_box=panel('YYLOGS 采集更新',None)
     version_row=QHBoxLayout()
     version_row.addWidget(w.yylogs_updates.auto,1)
     version_row.addWidget(w.yylogs_updates.settings_button)

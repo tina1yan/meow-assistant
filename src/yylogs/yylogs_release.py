@@ -1,4 +1,4 @@
-"""Read public YYLOGS release metadata. No game access or executable updates."""
+"""Discover a YYLOGS installation and query release metadata without running it."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -47,6 +47,7 @@ class Installed:
     day: str = ""
     origin: str = ""
     other: str = ""
+    folder: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -65,11 +66,13 @@ class Result:
     release: Release | None
     changed: bool = False
     error: str = ""
+    # Only live API responses may supply assets. Never trust the disk cache for installs.
+    github: dict | None = None
 
 
 def _directories():
     # Only read the publisher's version marker. Never execute a discovered file.
-    configured = os.environ.get("MEOW_ZHANJIAN_INSTALL")
+    configured = os.environ.get("MEOW_PACKET_BASE") or os.environ.get("MEOW_ZHANJIAN_INSTALL")
     if configured:
         yield Path(configured), "喵喵当前配置"
     yield install_root() / "components" / "燕云竞速工具", "喵喵本机组件"
@@ -79,7 +82,7 @@ def _directories():
         place = Path(os.environ[key])
         if key == "LOCALAPPDATA":
             place /= "Programs"
-        for name in ("YYLOGS", "燕云竞速工具"):
+        for name in ("YYLOGS-Packet", "YYLOGS", "燕云竞速工具"):
             yield place / name, "本机安装"
     if os.name != "nt":
         return
@@ -130,13 +133,13 @@ def installed():
             continue
         raw = str(data.get("build_date") or data.get("release_date") or "")
         day = build_day("_" + raw[:10].replace("-", "") + "_")
-        found.append(Installed(number, day, origin))
+        found.append(Installed(number, day, origin, folder=folder))
     if not found:
         return Installed()
     first = found[0]
     newer = max(found, key=lambda x: version_key(x.version))
     if version_key(newer.version) > version_key(first.version):
-        return Installed(first.version, first.day, first.origin, newer.version)
+        return Installed(first.version, first.day, first.origin, newer.version, first.folder)
     return first
 
 
@@ -269,13 +272,15 @@ def check():
     changed = bool(old and doc.get("changed") is True)
     last_id = doc.get("github_id") if isinstance(doc.get("github_id"), str) else ""
     try:
-        response, etag = _public_json(API, old.etag if old and old.source == "GitHub" else "")
+        token = old.etag if old and old.source == "GitHub" and not local.version else ""
+        response, etag = _public_json(API, token)
         if response is None and old:
             latest = Release(**{**asdict(old), "checked": int(time.time())})
         else:
             latest = _github(response, etag)
     except (OSError, ValueError, TypeError, RecursionError, HTTPException):
         try:
+            response = None
             latest = _site()
         except (OSError, ValueError, TypeError, RecursionError, HTTPException):
             return Result(local, old, changed, "未能连接更新源，请稍后重试。")
@@ -294,4 +299,4 @@ def check():
         changed = False
     _save({"release": asdict(latest), "changed": changed, "github_id": latest.identity or last_id,
            "local_version": local.version})
-    return Result(local, latest, changed)
+    return Result(local, latest, changed, github=response)

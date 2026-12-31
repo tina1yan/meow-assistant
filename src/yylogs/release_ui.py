@@ -1,15 +1,17 @@
-"""A non-modal, low-priority YYLOGS release check for the desktop toolbar."""
+"""Quiet Packet update management. All I/O runs off the Qt event loop."""
 from __future__ import annotations
 
 from datetime import datetime
+import os
 import queue
+from pathlib import Path
 import re
 import threading
 import time
 
 from PySide6.QtCore import QObject, QTimer, Qt, QUrl, QSignalBlocker
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QApplication, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
     QPushButton, QVBoxLayout,
 )
 
@@ -17,6 +19,7 @@ from yylogs.icons import AppMark, decorate
 from yylogs.ui_safe import open_url_later
 from yylogs.ui_theme import section_rule
 from yylogs import yylogs_release as releases
+from yylogs import release_install as packet
 
 
 def _label(value="", kind="small"):
@@ -36,13 +39,26 @@ def _button(value, slot):
     return item
 
 
-def _fetch(out):
-    # No Qt objects, game data or application settings cross into this thread.
+def _fetch(out, event, plan):
+    # Workers communicate through plain values; only the GUI thread touches Qt.
+    def report(text, pct):
+        out.put(("progress", text if pct is None else f"{text}  {pct}%"))
+
     try:
-        answer = releases.check()
+        if plan:
+            status = packet.install(plan, event, report)
+            out.put(("done", status))
+        else:
+            answer = releases.check()
+            status = packet.inspect_release(answer, event)
+            slot = (packet.selected_folder(answer.local.folder).name if status.selected else None)
+            out.put(("checked", (answer, status, slot)))
+    except packet.Cancelled as exc:
+        out.put(("cancelled", str(exc)))
+    except packet.UpdateError as exc:
+        out.put(("failed", str(exc)))
     except Exception:
-        answer = releases.Result(releases.Installed(), None, error="未能检查更新，请稍后重试。")
-    out.put(answer)
+        out.put(("failed", "本次更新未完成，保留原组件。请稍后重试。"))
 
 
 def _summary(result):
@@ -88,18 +104,18 @@ class ReleaseWindow(QDialog):
     def __init__(self, owner):
         super().__init__(owner.w)
         self.owner = owner
-        self.setWindowTitle("YYLOGS 更新")
+        self.setWindowTitle("YYLOGS 采集更新")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setModal(False)
-        self.setMinimumWidth(448)
-        self.resize(488, 335)
+        self.setMinimumWidth(490)
+        self.resize(552, 448)
         box = QVBoxLayout(self)
         box.setContentsMargins(22, 19, 22, 18)
         box.setSpacing(12)
         row = QHBoxLayout()
         row.setSpacing(9)
         row.addWidget(AppMark(30))
-        row.addWidget(_label("YYLOGS 更新", "heading"), 1)
+        row.addWidget(_label("YYLOGS 采集更新", "heading"), 1)
         self.badge = _label("", "status")
         self.badge.setWordWrap(False)
         row.addWidget(self.badge)
@@ -112,8 +128,10 @@ class ReleaseWindow(QDialog):
         grid.setVerticalSpacing(10)
         self.here = _label("", "value")
         self.latest = _label("", "value")
+        self.engine = _label("", "value")
         self.live = _label("", "value")
-        for i, (title, value) in enumerate((("本机版本", self.here), ("官方正式版", self.latest),
+        for i, (title, value) in enumerate((("原安装版本", self.here), ("官方正式版", self.latest),
+                                             ("采集组件", self.engine),
                                              ("实时数据", self.live))):
             grid.addWidget(_label(title, "muted"), i, 0)
             grid.addWidget(value, i, 1)
@@ -123,6 +141,15 @@ class ReleaseWindow(QDialog):
         self.explain = _label()
         self.explain.setMinimumHeight(38)
         box.addWidget(self.explain)
+        self.rollback = _button("恢复原采集", owner.restore)
+        self.rollback.setToolTip("恢复原组件并切到手动更新，重新启动后生效")
+        folders = QHBoxLayout()
+        self.folder = _button("采集目录", owner.open_folder)
+        self.folder.setToolTip("查看已准备的独立采集目录，或现有的本机采集目录")
+        folders.addWidget(self.folder)
+        folders.addWidget(self.rollback)
+        folders.addStretch()
+        box.addLayout(folders)
         self.timestamp = _label()
         box.addWidget(self.timestamp)
         box.addStretch()
@@ -134,8 +161,10 @@ class ReleaseWindow(QDialog):
         actions.addWidget(self.page)
         actions.addStretch()
         self.again = _button("重新检查", owner.start)
-        self.again.setObjectName("softPrimary")
         actions.addWidget(self.again)
+        self.apply = _button("立即更新采集", owner.install_now)
+        self.apply.setObjectName("softPrimary")
+        actions.addWidget(self.apply)
         actions.addWidget(_button("关闭", self.close))
         box.addLayout(actions)
         self.clock = QTimer(self, interval=1000)
@@ -161,21 +190,46 @@ class ReleaseWindow(QDialog):
                             if remote else ("查询中…" if manager.busy else "未取得版本信息"))
         status, issue = manager.live_status()
         self.live.setText(status)
+        component = manager.component
+        self.engine.setText(manager.engine_status())
+        self.folder.setVisible(bool(local.folder))
+        self.rollback.setVisible(component.selected)
+        self.rollback.setEnabled(not manager.busy and not manager.in_session())
+        self.apply.setVisible(bool(component.plan) and not manager.busy)
+        self.apply.setEnabled(not manager.in_session())
+        detail = manager.note or component.note or detail
         if manager.busy:
-            headline, tone, detail = "检查中…", "neutral", "正在读取 YYLOGS 官方发布信息，不影响实时连接。"
-        elif issue and not result.error and tone != "info":
-            detail = "上次采集提示版本未适配。请等 YYLOGS 兼容更新，已有战报仍可复盘。"
+            headline = "更新中" if manager.installing else "检查中"
+            tone, detail = "neutral", manager.progress
+        elif manager.error or component.failure or result.error:
+            headline, tone = "暂不可用", "warn"
+            detail = manager.note or result.error or component.note
+        elif component.plan:
+            headline, tone = "有新版发布", "info"
+            if manager.in_session():
+                detail = "战斗、采集或回放结束后再更新。"
+            elif not manager.automatic:
+                size = component.plan.manifest["size"] / 1048576
+                detail = f"点「立即更新采集」将下载官方包（{size:.0f} MB），仅提取采集文件。"
+        elif component.selected:
+            headline, tone = "采集包就绪", "info"
+            detail = manager.selection_note()
+        elif component.engine:
+            headline, tone = "保留当前采集", "neutral"
+        if issue and not manager.busy:
+            detail += "  上次采集提示未适配，兼容性以实际输出为准。"
         if self.badge.property("tone") != tone:
             self.badge.setProperty("tone", tone)
             self.badge.style().unpolish(self.badge)
             self.badge.style().polish(self.badge)
         self.badge.setText(headline)
         self.explain.setText(detail)
+        mode = "自动更新" if manager.automatic else "手动更新"
         if remote:
             prefix = "上次成功" if result.error or manager.busy else "检查于"
-            self.timestamp.setText(f"{prefix} {_when(remote.checked)}  ·  {remote.source}  ·  仅检查，不自动安装")
+            self.timestamp.setText(f"{prefix} {_when(remote.checked)}  ·  {remote.source}  ·  {mode}")
         else:
-            self.timestamp.setText("仅查询公开版本信息，不上传战报或角色信息。")
+            self.timestamp.setText(mode + "  ·  不上传战报、角色或本机路径。")
         self.again.setEnabled(not manager.busy)
 
 
@@ -185,9 +239,13 @@ class ReleaseCheck(QObject):
         self.w = window
         self.dialog = None
         self.result = releases.Result(releases.Installed(), None)
-        self.auto = QCheckBox("自动检查 YYLOGS 更新")
-        self.auto.setToolTip("正常每 4 小时检查一次，战斗和回放时推迟。")
-        self.caption = _label("仅查询 GitHub 公开发布信息，不上传战报，不自动安装。")
+        self.component = packet.Status()
+        self.auto = QComboBox()
+        self.auto.addItems(("自动更新", "手动更新"))
+        self.auto.setAccessibleName("YYLOGS 采集更新方式")
+        self.auto.setToolTip("自动模式每 4 小时检查并下载，单独更新采集包。手动模式只在点击后更新。")
+        self.caption = _label()
+        self.active_slot = None
         self.toolbar = decorate(_button("检查更新", self.open), "refresh-cw", label="检查 YYLOGS 更新")
         self.toolbar.setProperty("quiet", True)
         self.toolbar.setToolTip("检查 YYLOGS 更新，不刷新战报或重启采集")
@@ -195,34 +253,67 @@ class ReleaseCheck(QObject):
         self.settings_button = _button("检查更新", self.open)
         self.ready = False
         self.busy = False
-        self.last_attempt = 0.0
+        self.installing = self.error = False
+        self.progress = self.note = ""
+        self.cancel = threading.Event()
         self.out = queue.SimpleQueue()
         self.probe = QTimer(self, interval=160)
         self.probe.timeout.connect(self.finish)
         self.schedule = QTimer(self, singleShot=True)
         self.schedule.timeout.connect(self.maybe_check)
-        self.auto.toggled.connect(self.set_auto)
+        self.auto.currentIndexChanged.connect(self.set_auto)
+        QApplication.instance().aboutToQuit.connect(self.cancel.set)
         QTimer.singleShot(0, self, self.initialize)
+
+    @property
+    def automatic(self):
+        return self.auto.currentIndex() == 0
 
     def initialize(self):
         if not hasattr(self.w, "meow") or not hasattr(self.w, "recording_controls"):
             return
-        # The local desktop edition opts in by default, the offline reader only
-        # makes requests on direct user action until the switch is enabled.
-        default = hasattr(self.w.recording_controls, "capture_button")
+        enabled = self.w.meow.value("yylogs_auto_check", True)
         with QSignalBlocker(self.auto):
-            self.auto.setChecked(self.w.meow.value("yylogs_auto_check", default))
+            self.auto.setCurrentIndex(0 if enabled else 1)
         self.ready = True
-        self.schedule.start(5000)
+        self.update_buttons()
+        if enabled:
+            self.schedule.start(5000)
 
-    def set_auto(self, enabled):
+    def set_auto(self, _index):
         if not self.ready:
             return
-        self.w.meow.pref.setValue("yylogs_auto_check", enabled)
-        if enabled:
+        self.w.meow.pref.setValue("yylogs_auto_check", self.automatic)
+        self.w.meow.pref.sync()
+        self.schedule.stop()
+        if self.automatic and not self.busy:
             self.schedule.start(300)
-        else:
-            self.schedule.stop()
+        elif not self.automatic and self.busy:
+            self.cancel.set()
+        self.update_buttons()
+
+    def in_session(self):
+        c = self.w.recording_controls
+        return bool((c.combat and getattr(c.combat, "active", True)) or c.replay
+                    or getattr(c, "session_in_progress", False)
+                    or getattr(c, "_closing", False) or getattr(self.w, "_startup_worker", None))
+
+    def engine_status(self):
+        if self.component.selected:
+            return "Packet " + self.component.engine + "  ·  独立目录"
+        if self.component.engine:
+            return "Packet " + self.component.engine
+        return "正在核对" if self.busy else "未确认"
+
+    def selection_note(self):
+        base = self.result.local.folder
+        active = os.environ.get("MEOW_ZHANJIAN_INSTALL")
+        if base and active and Path(active).parent == packet._storage(base):
+            if Path(active).name == getattr(self, "active_slot", None):
+                return "本次启动已选用新版采集目录。"
+        if os.environ.get("MEOW_PACKET_BASE"):
+            return "已保留原组件，完全退出喵喵后重新打开即可切换。"
+        return "独立采集包已备好。外部 YYLOGS 仍使用原目录，喵喵继续读取其实际输出。"
 
     def live_status(self):
         c = self.w.recording_controls
@@ -243,32 +334,19 @@ class ReleaseCheck(QObject):
 
     def on_page(self, key):
         self.toolbar.setVisible(key in ("capture", "archive"))
-        if self.ready and key in ("capture", "archive", "settings") and not self.schedule.isActive():
-            self.schedule.start(1200)
 
     def maybe_check(self):
-        if not self.ready or not self.auto.isChecked() or self.busy or self.w._quit_requested:
+        if not self.ready or not self.automatic or self.busy or self.w._quit_requested:
             return
-        if not self.w.remember_overlays or getattr(self.w.recording_controls, "_closing", False):
+        if not self.w.remember_overlays:
             return
-        controls = self.w.recording_controls
-        if (controls.combat or controls.replay or getattr(controls, "session_in_progress", False)
-                or getattr(self.w, "_startup_worker", None)):
-            self.schedule.start(5 * 60 * 1000)
+        if self.in_session():
+            self.schedule.start(60 * 1000)
             return
-        if not self.result.release and not self.last_attempt:
-            previous = releases.cached_result()
-            if previous:
-                self.result = previous
-                self.update_buttons()
-        last = self.result.release
-        now = time.time()
-        delay = max(0, (last.checked if last else 0) + releases.CHECK_INTERVAL - now,
-                    self.last_attempt + 15 * 60 - now)
-        if delay > 0:
-            self.schedule.start(int(min(delay + 1, releases.CHECK_INTERVAL) * 1000))
-            return
-        self.start()
+        if self.component.plan and not self.error:
+            self.install_now()
+        else:
+            self.start()
 
     def open(self):
         if self.dialog is None:
@@ -279,42 +357,113 @@ class ReleaseCheck(QObject):
         self.dialog.activateWindow()
 
     def start(self):
+        self._begin(None)
+
+    def install_now(self):
+        if self.busy or not self.component.plan:
+            return
+        if self.in_session():
+            self.note = "战斗、采集或回放结束后再更新。"
+            if self.automatic:
+                self.schedule.start(60 * 1000)
+            self.update_buttons()
+            return
+        if not self.result.release or time.time() - self.result.release.checked > releases.CHECK_INTERVAL:
+            self.start()
+            return
+        self._begin(self.component.plan)
+
+    def open_folder(self):
+        base = self.result.local.folder
+        if base:
+            folder = packet.selected_folder(base) if self.component.selected else base
+            if folder.is_dir():
+                open_url_later(self.w, QUrl.fromLocalFile(str(folder / "runtime" / "packet"
+                               if (folder / "runtime" / "packet").is_dir() else folder)))
+
+    def restore(self):
+        if self.busy or self.in_session() or not self.result.local.folder or not self.component.selected:
+            return
+        self.auto.setCurrentIndex(1)
+        try:
+            packet.restore(self.result.local.folder)
+        except (OSError, packet.UpdateError):
+            self.error = True
+            self.note = "未能恢复原采集，请稍后重试。"
+        else:
+            self.error = False
+            self.note = "已切回原目录并设为手动更新，下次启动生效。"
+            self.component = packet.Status()
+        self.update_buttons()
+
+    def _begin(self, plan):
         if self.busy or self.w._quit_requested:
             return
-        self.busy = True
-        self.last_attempt = time.time()
-        self.toolbar.setText("检查中…")
-        self.settings_button.setText("检查中…")
-        if self.dialog:
-            self.dialog.refresh_view()
-        job = threading.Thread(target=_fetch, args=(self.out,), daemon=True, name="YYLOGS-release")
+        self.cancel.clear()
+        self.schedule.stop()
+        self.installing = bool(plan)
+        self.busy, self.error = True, False
+        self.note = ""
+        self.progress = "正在下载官方包…" if plan else "正在检查 YYLOGS 采集更新…"
+        self.update_buttons()
+        job = threading.Thread(target=_fetch, args=(self.out, self.cancel, plan), daemon=True,
+                               name="Meow-Release")
         try:
             job.start()
         except RuntimeError:
-            self.out.put(releases.Result(self.result.local, self.result.release, error="检查暂不可用，请稍后重试。"))
+            self.out.put(("failed", "更新暂不可用，请稍后重试。"))
         self.probe.start()
 
     def finish(self):
-        try:
-            self.result = self.out.get_nowait()
-        except queue.Empty:
-            return
+        if self.w._quit_requested or (self.installing and self.in_session()):
+            self.cancel.set()
+        progress = None
+        while True:
+            try:
+                kind, data = self.out.get_nowait()
+            except queue.Empty:
+                if progress and self.progress != progress:
+                    self.progress = progress
+                    self.update_buttons()
+                return
+            if kind != "progress":
+                break
+            progress = data
         self.probe.stop()
-        self.busy = False
+        self.busy = self.installing = False
+        if self.w._quit_requested:
+            return
+        if kind == "checked":
+            self.result, self.component, self.active_slot = data
+            self.error = bool(self.result.error or self.component.failure)
+        elif kind == "done":
+            self.component = data
+            self.active_slot = None
+        else:
+            self.error = kind == "failed"
+            self.note = data
         self.update_buttons()
-        if self.dialog and self.dialog.isVisible():
-            self.dialog.refresh_view()
-        if self.auto.isChecked():
-            self.schedule.start((15 * 60 if self.result.error else releases.CHECK_INTERVAL) * 1000)
+        if self.automatic:
+            if kind == "checked" and self.component.plan and not self.cancel.is_set():
+                self.install_now()
+                return
+            delay = 900 if self.error else 60 if kind == "cancelled" else releases.CHECK_INTERVAL
+            self.schedule.start(delay * 1000)
 
     def update_buttons(self):
-        headline, tone, _ = _summary(self.result)
-        alert = tone == "info"
-        self.toolbar.setText("检查更新  •" if alert else "检查更新")
-        self.toolbar.setToolTip("YYLOGS · " + headline + "。点击重新检查。")
-        self.settings_button.setText("查看更新" if alert else "检查更新")
-        if self.result.error:
-            self.caption.setText("更新检查失败，实时连接和本机战报不受影响。")
-        elif self.result.release:
-            remote = self.result.release
-            self.caption.setText(f"正式版 {remote.version}  ·  {headline}  ·  {_when(remote.checked)} 检查")
+        alert = self.component.plan and not self.busy
+        self.toolbar.setText("更新中…" if self.installing else "检查中…" if self.busy
+                             else "检查更新  •" if alert else "检查更新")
+        self.settings_button.setText("查看进度" if self.busy else "检查更新")
+        detail = self.progress if self.busy else self.note or self.result.error or self.component.note
+        if self.component.selected and not self.busy and not self.error and not self.component.plan:
+            detail = self.selection_note()
+        if self.component.engine:
+            detail = "Packet " + self.component.engine + "  ·  " + detail
+        if not detail:
+            detail = ("每 4 小时检查并下载采集更新，战斗和回放时推迟。保留原目录。"
+                      if self.automatic else "只在点击「检查更新」后查询。再点「立即更新采集」才会下载。")
+        self.caption.setText(detail)
+        self.toolbar.setToolTip(detail)
+        if self.dialog and self.dialog.isVisible():
+            self.dialog.refresh_view()

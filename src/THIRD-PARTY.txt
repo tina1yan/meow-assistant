@@ -14,3 +14,11 @@ https://code.qt.io/cgit/pyside/pyside-setup.git/
 Lucide 图标许可见 yylogs/resources/icons/LICENSE.lucide。
 本版仅在本机读取 YYLOGS 输出与导入的记录，不包含游戏客户端、账号信息或个人战报。
 如需公开分发，请另行核对本机素材、语音、原版组件的授权和相应源码交付要求。
+
+可选的运行时下载
+依据现有 YYLOGS Packet 安装核对官方签名更新。发布包内不附带 YYLOGS 采集端。
+https://github.com/liangzihan616/yylogs/releases/tag/yylogs
+读取归档时独立调用 InnoUnp 2.71.4，来源为下方发布中的 innounp-2.zip。
+工具不随喵喵分发，下载后核对固定的压缩包与可执行文件 SHA-256。
+https://github.com/jrathlev/InnoUnpacker-Windows-GUI/releases/tag/ui_2_2_14
+https://www.rathlev-home.de/tools/download/innounp.htm

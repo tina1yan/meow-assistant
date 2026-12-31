@@ -167,6 +167,7 @@ src/yylogs/rdps_history.py
 src/yylogs/rdps_live.py
 src/yylogs/rdps_model.py
 src/yylogs/recording_controls.py
+src/yylogs/release_install.py
 src/yylogs/release_ui.py
 src/yylogs/replay.py
 src/yylogs/resources/boss-entities.json
