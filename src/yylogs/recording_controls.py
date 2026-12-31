@@ -168,7 +168,7 @@ class RecordingControls(Surface):
         self.records.setEnabled(True);self.speed.setEnabled(bool(self.records.count()))
         self.toggle.setText('暂停连接' if self.read_enabled else '连接 YYLOGS')
         self.toggle.setToolTip('打开喵喵自动连接 YYLOGS 的本地输出。暂停仅对本次运行生效，不会操作 YYLOGS 和游戏。')
-        self.status_label.setText((self._live_text or '等待 YYLOGS 输出  ·  Win64rh 如提示未适配，请等待 YYLOGS 更新') if self.read_enabled else '已暂停连接  ·  可以查看以前的战报')
+        self.status_label.setText((self._live_text or '等待 YYLOGS 输出  ·  如提示未适配，请点右上角「检查更新」') if self.read_enabled else '已暂停连接  ·  可以查看以前的战报')
         self.show_channels(None)
     def show_channels(self,frame):
         if frame and frame.active:
@@ -185,6 +185,7 @@ class RecordingControls(Surface):
     def toggle_combat(self):
         if self.replay:self.stop_session();return
         if self.loading or self._closing:return
+        self.last_live_at=0.0
         self.read_enabled=not self.read_enabled
         self._generation+=1
         self._live_text=''
@@ -233,6 +234,7 @@ class RecordingControls(Surface):
             logging.getLogger('meow.connection').setLevel(logging.INFO)
             logging.getLogger('meow.connection').info('YYLOGS 连接=%d 战斗=%d 人数=%d Buff=%d 镜位=%d',*report)
             self._last_report=report
+        self.last_live_at=monotonic() if frame.connected else 0.0
         self._live_text=frame.text
         if not frame.active:
             if self.combat:self.end_combat()

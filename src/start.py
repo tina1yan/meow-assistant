@@ -60,7 +60,7 @@ def main():
     app=QApplication(sys.argv[:1])
     app.setApplicationName('喵喵小助手')
     app.setOrganizationName('MeowAssistant')
-    app.setApplicationVersion('1.2.2')
+    app.setApplicationVersion('1.2.3')
     app.setWindowIcon(app_icon())
     app.setStyle('Fusion')
     apply_readable_default_font(app)

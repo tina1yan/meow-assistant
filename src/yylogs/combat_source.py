@@ -15,8 +15,8 @@ from yylogs.meow_calls import Calls
 from yylogs.encounter_vitals import MiaoVitals,Steady
 
 ISSUES=(ValueError,TypeError,KeyError,OSError,AttributeError,IndexError,RecursionError,OverflowError)
-EMPTY='未找到 YYLOGS 数据目录  ·  可先导入战报复盘。Win64rh 正在等待 YYLOGS 更新。'
-WAITING='已找到 YYLOGS  ·  等待实时数据。Win64rh 如提示未适配，请等待 YYLOGS 更新。'
+EMPTY='未找到 YYLOGS 数据目录  ·  正在自动查找，也可导入战报复盘'
+WAITING='已找到 YYLOGS  ·  等待实时数据'
 SOURCE_NAMES=('战鉴','ZhanJian','YYLogs')
 
 def read_map(file,limit=65536):

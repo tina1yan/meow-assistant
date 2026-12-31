@@ -118,6 +118,9 @@ def build_shell(w,account):
     w.apply_edit.setObjectName('studioPrimary')
     top.addWidget(w.cancel_edit);top.addWidget(w.apply_edit)
     for item in (w.cancel_edit,w.apply_edit,w.mode_badge):item.hide()
+    from yylogs.release_ui import ReleaseCheck
+    w.yylogs_updates=ReleaseCheck(w)
+    top.addWidget(w.yylogs_updates.toolbar)
     w.help_toggle=decorate(button('使用帮助',lambda:w.capture_guide.setVisible(w.help_toggle.isChecked())),'info')
     w.help_toggle.setCheckable(True);w.help_toggle.hide();top.addWidget(w.help_toggle)
     w.refresh_button=button('刷新战报',w.refresh_active);w.refresh_button.setToolTip('重新读取本机战报列表（Ctrl+R），YYLOGS 连接保持不变');decorate(w.refresh_button,'refresh-cw',label='刷新战报');w.refresh_button.setProperty('quiet',True);w.refresh_button.setFixedHeight(32);top.addWidget(w.refresh_button)
@@ -234,7 +237,7 @@ def build_shell(w,account):
     storage_actions=QHBoxLayout()
     w.storage_choose_button=button('选择保存文件夹',w.choose_storage_folder);decorate(w.storage_choose_button,'folder-open');storage_actions.addWidget(w.storage_choose_button)
     w.storage_reset_button=button('恢复默认目录',w.reset_storage_folder);storage_actions.addWidget(w.storage_reset_button);storage_actions.addStretch();storage_box.addLayout(storage_actions)
-    storage_box.addWidget(text('喵喵小助手  1.2.2    ·    独立安装    /    本地保存    /    不上传战报','small'))
+    storage_box.addWidget(text('喵喵小助手  1.2.3    ·    独立安装    /    本地保存    /    不上传战报','small'))
     exit_row=QHBoxLayout()
     exit_row.addWidget(text('关闭主窗口后留在托盘。按 Ctrl+Q 可完全退出。','small'),1)
     exit_row.addWidget(button('退出喵喵小助手',w.request_quit))
@@ -245,6 +248,13 @@ def build_shell(w,account):
     if pending is not None and (not w.repo.workspace or pending!=Path(w.repo.workspace).resolve()):
         w.storage_pending_label.setText('重启后保存到：'+str(pending));w.storage_pending_label.show()
     settings_inner.addWidget(appearance)
+    versions,version_box=panel('YYLOGS 更新',None)
+    version_row=QHBoxLayout()
+    version_row.addWidget(w.yylogs_updates.auto,1)
+    version_row.addWidget(w.yylogs_updates.settings_button)
+    version_box.addLayout(version_row)
+    version_box.addWidget(w.yylogs_updates.caption)
+    settings_inner.addWidget(section_rule());settings_inner.addWidget(versions)
     settings_inner.addWidget(section_rule());settings_inner.addWidget(storage)
     settings_box.addStretch();w.section_indices['settings']=w.sections.addWidget(settings)
     w.aux_pages={}
@@ -262,6 +272,7 @@ def navigate(w,key):
     analysis=key=='observation'
     w.import_button.setVisible(key=='records');w.export_button.setVisible(analysis)
     w.help_toggle.setVisible(key=='capture')
+    w.yylogs_updates.on_page(key)
     w.refresh_button.setVisible(key=='records')
     if key in ('layout','tracking','alerts','skills'):
         if key not in w.editor_pages:

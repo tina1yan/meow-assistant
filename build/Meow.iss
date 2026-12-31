@@ -1,5 +1,5 @@
 ﻿#define Meow "喵喵小助手"
-#define Version "1.2.2"
+#define Version "1.2.3"
 [Setup]
 #ifdef SANDBOX
 AppId=MeowAssistant.Desktop.Sandbox.0D36DE76
@@ -10,7 +10,7 @@ OutputBaseFilename=QA-setup
 AppId=MeowAssistant.Reader.A5B2F82C
 AppName={#Meow}（独立版）
 DefaultDirName={localappdata}\Programs\MeowAssistantReader
-OutputBaseFilename=MeowAssistant-1.2.2-Setup-x64
+OutputBaseFilename=MeowAssistant-1.2.3-Setup-x64
 #endif
 AppVersion={#Version}
 VersionInfoVersion={#Version}

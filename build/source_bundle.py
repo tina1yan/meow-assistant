@@ -5,7 +5,7 @@ import stat
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'build/source-files.txt'
-DEST = ROOT / 'install' / 'MeowAssistant-1.2.2-Source.zip'
+DEST = ROOT / 'install' / 'MeowAssistant-1.2.3-Source.zip'
 
 
 def bundle():

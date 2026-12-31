@@ -1,4 +1,4 @@
-# 在 Windows 上构建 1.2.2 独立版
+# 在 Windows 上构建 1.2.3 独立版
 
 [首页](../README.md) · [目录与维护](../docs/DEVELOPMENT.md) · [验证记录](../docs/VALIDATION.md)
 
@@ -36,8 +36,8 @@ $compiler = 'C:\Inno Setup 6\ISCC.exe'
 | 路径 | 说明 |
 | --- | --- |
 | `build/payload/` | 安装前的程序文件。含桌面入口、运行环境、浮窗、中文图解和本地分析源码。 |
-| `install/MeowAssistant-1.2.2-Setup-x64.exe` | 当前用户安装器。安装目录为 `%LOCALAPPDATA%\Programs\MeowAssistantReader`。 |
-| `install/MeowAssistant-1.2.2-Source.zip` | 相同版本的源码与文档。顶层目录名为 `MeowAssistant`。不含编译后的程序。 |
+| `install/MeowAssistant-1.2.3-Setup-x64.exe` | 当前用户安装器。安装目录为 `%LOCALAPPDATA%\Programs\MeowAssistantReader`。 |
+| `install/MeowAssistant-1.2.3-Source.zip` | 相同版本的源码与文档。顶层目录名为 `MeowAssistant`。不含编译后的程序。 |
 
 只想查看或重做源码 ZIP 时，直接运行 `python -I -B -X utf8 build/source_bundle.py`。源码 ZIP 固定内部时间，文件顺序来自清单。不同工具版本、编译时间和本地运行库都可能让安装器的字节不同，重新构建后需要用本次产物生成新的校验文件。
 
