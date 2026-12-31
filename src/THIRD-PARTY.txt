@@ -1,0 +1,16 @@
+喵喵小助手 1.2.2 · 本地独立版
+本构建面向本地复盘。原有 GPL-3.0-or-later 组件的许可见 COPYING。应用源代码以 Python、C++ 和 C# 形式随程序提供。
+当前构建保留了本机战报文件的兼容分析、资源目录及原有贡献者声明。NOTICE.txt 为上游历史声明，
+其中提到的采集引擎、协议工具、网络驱动与其他运行组件均未包含在本版中。
+
+Python 3.12.10   Python Software Foundation   runtime/LICENSE.txt
+Qt 6、PySide6 Essentials 和 shiboken6 6.12.1   The Qt Company Ltd. 及其贡献者
+这三个组件作为可替换的动态库随附，许可文本见 LGPL-3.0.txt、COPYING 和 deps 下的发行元数据。
+提供对应 Qt 及 Qt for Python 源代码的原始项目
+https://code.qt.io/cgit/qt/qtbase.git/
+https://code.qt.io/cgit/qt/qtsvg.git/
+https://code.qt.io/cgit/qt/qtimageformats.git/
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+Lucide 图标许可见 yylogs/resources/icons/LICENSE.lucide。
+本版仅在本机读取 YYLOGS 输出与导入的记录，不包含游戏客户端、账号信息或个人战报。
+如需公开分发，请另行核对本机素材、语音、原版组件的授权和相应源码交付要求。
