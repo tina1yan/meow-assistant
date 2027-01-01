@@ -1,0 +1,885 @@
+{
+  "id": "cn-win64r-20261023",
+  "imageSha256": "4483a00721a7b08a21f3cfb666eb6a8858dacf2e3830956be98c569bac746d1b",
+  "note": "Top-level id/hash retained for already running v0.4 supervisor migration; readers select exact hash from builds. Never use default offsets for an unknown image.",
+  "builds": [
+    {
+      "id": "cn-win64rh-20261013",
+      "propertyPreset": {
+        "file": "evidence/p1/encounter-retest/index-names.json",
+        "sha256": "b274d7be7fecfdd1fa94532d818c07ccdba1d56d35f2e6bd9845a41fa9f052d6"
+      },
+      "imageSha256": "2cff32efe14b24ecbde8916bcccd63559379d3ba50dec4e9ca56faf89fc93f42",
+      "offsets": {
+        "luaRootRva": "0x836b748",
+        "inboundWrapperVtableRva": "0x5b83bc8",
+        "rc4VtableRva": "0x5b7ff98"
+      },
+      "evidence": "Reference saved REA exact Lua G.net._asio_gate_client / inbound RC4 chain"
+    },
+    {
+      "id": "cn-win64r-20261023",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261023.json",
+        "sha256": "eb13cf539f70f1a4ac9fcd2e8007ea78f7c101acdc788ee38066f72dc0a7c015"
+      },
+      "imageSha256": "4483a00721a7b08a21f3cfb666eb6a8858dacf2e3830956be98c569bac746d1b",
+      "offsets": {
+        "luaRootRva": "0x83754b8",
+        "inboundWrapperVtableRva": "0x5b8ba68",
+        "rc4VtableRva": "0x5b87e38"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x1d9ad67",
+          "bytes": "488d054aa75d06",
+          "purpose": "main Lua runtime singleton address"
+        },
+        {
+          "rva": "0x3005126",
+          "bytes": "488d050b2db802488bd9488901",
+          "purpose": "RC4 object vtable assignment"
+        },
+        {
+          "rva": "0x3087b7a",
+          "bytes": "488d05e73eb00248894310",
+          "purpose": "inbound cipher wrapper vtable assignment"
+        }
+      ],
+      "evidence": "User-run read-only main-module .text/.rdata snapshot on 2026-10-26; constructor, Lua singleton and RC4 state layout checked offline; live structure + unique wire alignment still mandatory"
+    },
+    {
+      "id": "cn-win64r-20261106",
+      "imageSha256": "fe67929ca09a351709ec6a4f317ebac4f9ca7e541360c05383b18c51ce17aab8",
+      "imageSize": "0xd602000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8bed1a8",
+        "inboundWrapperVtableRva": "0x5c14c38",
+        "rc4VtableRva": "0x5c10d78"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x4f2dc47",
+          "bytes": "488b055af5cb03",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x4f2dc60",
+          "bytes": "48890541f5cb03",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5c14c38",
+          "entries": [
+            "0x20f4e10",
+            "0x307ec30"
+          ]
+        },
+        {
+          "rva": "0x5c10d78",
+          "entries": [
+            "0x307e280",
+            "0x307db40"
+          ]
+        }
+      ],
+      "evidence": "2026-11-06 exact constructor, class/type21 and vtable checks; saved TCP combat stream uniquely decrypted (826 schema-valid records); full 10268-name property sequence exported read-only and verified offline. Live KCP remains unverified."
+    },
+    {
+      "id": "cn-win64r-r65588-20261120",
+      "imageSha256": "c63a12ed2347dd11cd0cda20b64e8a659506c83f20c91026e318487e842e4443",
+      "imageSize": "0xd6ca000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8c5b228",
+        "inboundWrapperVtableRva": "0x5c74c58",
+        "rc4VtableRva": "0x5c70d98"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x4f92e17",
+          "bytes": "488b050a84cc03",
+          "purpose": "r65588 first-state allocation slot load"
+        },
+        {
+          "rva": "0x4f92e30",
+          "bytes": "488905f183cc03",
+          "purpose": "r65588 first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5c74c58",
+          "entries": [
+            "0x212d650",
+            "0x30d3700"
+          ]
+        },
+        {
+          "rva": "0x5c70d98",
+          "entries": [
+            "0x30d2d50",
+            "0x30d2610"
+          ]
+        }
+      ],
+      "evidence": "2026-11-21 exact r65588 read-only Lua root, type21/class chain, native cipher chain and RC4 permutation checks; 53 fixed reads/7059 bytes, handle closed, no capture/Hook/state persisted. Offline LT resource order matches the cn-win64r-20261106 preset (10268 names). Live wire alignment and combat completeness remain to be verified."
+    },
+    {
+      "id": "cn-win64rh-r65933-20261125",
+      "imageSha256": "d0e878ef6e2723386789c501b920489ef1cb0446903503f734458dfe47182df5",
+      "imageSize": "0xd49a000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8c7ab88",
+        "inboundWrapperVtableRva": "0x5c8ff98",
+        "rc4VtableRva": "0x5c8c0d8"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x4fadb07",
+          "bytes": "488b057ad0cc03",
+          "purpose": "r65933 first-state allocation slot load"
+        },
+        {
+          "rva": "0x4fadb20",
+          "bytes": "48890561d0cc03",
+          "purpose": "r65933 first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5c8ff98",
+          "entries": [
+            "0x2140820",
+            "0x30ebc40"
+          ]
+        },
+        {
+          "rva": "0x5c8c0d8",
+          "entries": [
+            "0x30eb290",
+            "0x30eab50"
+          ]
+        }
+      ],
+      "evidence": "2026-11-26 exact r65933 Win64rh read-only Lua slot, constructor guards, type21/class chain, native cipher chain and RC4 permutation checks; 47 fixed reads/7790 bytes, handle closed, no capture/Hook/state persisted. Offline LT property order matches the cn-win64r-20261106 preset (10268 names). Live wire alignment and combat completeness remain to be verified."
+    },
+    {
+      "id": "cn-win64rh-r66597-20261206",
+      "imageSha256": "a4b249786ca01450dacf0bd1f79caaa8245a761762563b81eb488f1125d9cb57",
+      "imageSize": "0xd551000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8d1e9a8",
+        "inboundWrapperVtableRva": "0x5d14cd8",
+        "rc4VtableRva": "0x5d10e18"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x5025e57",
+          "bytes": "488b054a8bcf03",
+          "purpose": "r66597 first-state allocation slot load"
+        },
+        {
+          "rva": "0x5025e70",
+          "bytes": "488905318bcf03",
+          "purpose": "r66597 first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5d14cd8",
+          "entries": [
+            "0x21787b0",
+            "0x3133380"
+          ]
+        },
+        {
+          "rva": "0x5d10e18",
+          "entries": [
+            "0x31329d0",
+            "0x3132290"
+          ]
+        }
+      ],
+      "evidence": "2026-12-06 exact r66597 Win64rh read-only constructor load/store guards, Lua allocation/root invariants, type21/class chain, native cipher chain and RC4 permutation checks; 37 fixed reads/7734 bytes, handle closed, no capture/Hook/state persisted. The current LT property resource hash remains 84ed8269..., matching cn-20261127; live wire alignment and combat completeness remain to be verified."
+    },
+    {
+      "id": "cn-win64r-r67283-20261213",
+      "imageSha256": "7f1ebcaa53f54756777c14ac36918d776a9425dc98a470a8bbff85cb24bf59a6",
+      "imageSize": "0xd768000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8ec5588",
+        "inboundWrapperVtableRva": "0x5e67178",
+        "rc4VtableRva": "0x5e632b8"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x514f817",
+          "bytes": "488b056a5dd703",
+          "purpose": "r67283 first-state allocation slot load"
+        },
+        {
+          "rva": "0x514f830",
+          "bytes": "488905515dd703",
+          "purpose": "r67283 first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5e67178",
+          "entries": [
+            "0x2213f90",
+            "0x32378d0"
+          ]
+        },
+        {
+          "rva": "0x5e632b8",
+          "entries": [
+            "0x3236f20",
+            "0x32367e0"
+          ]
+        }
+      ],
+      "evidence": "2026-12-13 exact r67283 Win64r read-only constructor load/store guards, Lua allocation/root invariants, type21/class chain, native cipher chain and RC4 permutation checks; 41 fixed reads/7846 bytes, handle closed, no capture/Hook/state persisted. The current LT property resource hash remains 84ed8269..., matching cn-20261127; live wire alignment and combat completeness remain to be verified."
+    },
+    {
+      "id": "cn-win64rh-r67308-20261215",
+      "imageSha256": "ad5971ea70b4859387c37eadd0cadc81fcf2dadc75759b925033989d0afb6ca3",
+      "imageSize": "0xd8e0000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8ec5588",
+        "inboundWrapperVtableRva": "0x5e67178",
+        "rc4VtableRva": "0x5e632b8"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x514f707",
+          "bytes": "488b057a5ed703",
+          "purpose": "r67308 first-state allocation slot load"
+        },
+        {
+          "rva": "0x514f720",
+          "bytes": "488905615ed703",
+          "purpose": "r67308 first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5e67178",
+          "entries": [
+            "0x2213e80",
+            "0x32377b0"
+          ]
+        },
+        {
+          "rva": "0x5e632b8",
+          "entries": [
+            "0x3236e00",
+            "0x32366c0"
+          ]
+        }
+      ],
+      "evidence": "2026-12-15 exact r67308 Win64rh read-only constructor load/store guards, Lua allocation/root invariants, type21/class chain, native cipher chain and RC4 permutation checks; 41 fixed reads/7846 bytes, handle closed, no capture/Hook/state persisted. The current LT property resource hash remains 84ed8269..., matching cn-20261127; live wire alignment and combat completeness remain to be verified."
+    },
+    {
+      "id": "cn-win64r-20261223",
+      "imageSha256": "3c3e754f7f228429fc0f105a4cb3e1702daf19c429191f030eeefdd97db3f319",
+      "imageSize": "0xd7d7000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8f1b0e8",
+        "inboundWrapperVtableRva": "0x5ead2b8",
+        "rc4VtableRva": "0x5ea93f8"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x518b1f7",
+          "bytes": "488b05eafed803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x518b210",
+          "bytes": "488905d1fed803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5ead2b8",
+          "entries": [
+            "0x223d040",
+            "0x32793d0"
+          ]
+        },
+        {
+          "rva": "0x5ea93f8",
+          "entries": [
+            "0x3278a20",
+            "0x32782e0"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5ead2b8 rc4=0x5ea93f8；槽位 0x8f1b0e8 的读/写指令在位；共读 226522136 字节 / 9735 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用上一版，首次实战需一次对齐确认。"
+    },
+    {
+      "id": "cn-win64r-20261223-6d7c491b",
+      "imageSha256": "6d7c491b817170f97a6c29d96f975820fab785a4b4e8726a92fc281d7678a0a6",
+      "imageSize": "0xd7e1000",
+      "propertyPreset": {
+        "file": "config/presets/cn-win64r-20261106.json",
+        "sha256": "7256633c906531405e12ad2febcefe1c61781ac713bff9b5e258b2fb7328dcdb"
+      },
+      "propertyResources": [
+        {
+          "resourceSha256": "84ed826920ab333e25fe30c80aa9dc25ade537b9fbafc6ee425b160a1329ee17",
+          "file": "config/presets/cn-20261127.json",
+          "sha256": "591b401e33e91a342018d2f6588db94ef599d60ff8e17b7ce5c46fd18844e75d"
+        }
+      ],
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8f1b0e8",
+        "inboundWrapperVtableRva": "0x5ead2f8",
+        "rc4VtableRva": "0x5ea9438"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x518b387",
+          "bytes": "488b055afdd803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x518b3a0",
+          "bytes": "48890541fdd803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5ead2f8",
+          "entries": [
+            "0x223d1d0",
+            "0x3279560"
+          ]
+        },
+        {
+          "rva": "0x5ea9438",
+          "entries": [
+            "0x3278bb0",
+            "0x3278470"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5ead2f8 rc4=0x5ea9438；槽位 0x8f1b0e8 的读/写指令在位；共读 226560016 字节 / 9617 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用上一版，首次实战需一次对齐确认。"
+    },
+    {
+      "id": "intl-win64rh-r67539-20261216",
+      "imageSha256": "27187d2801957f4cf8e1270e16388e59b0584034d1f8878550499cefc8abf79e",
+      "imageSize": "0xda00000",
+      "propertyPreset": {
+        "file": "config/presets/intl-win64rh-r67539-20261216.json",
+        "sha256": "614d4d751c3887624bd884a93d2539b66b7892290ee5487eb64d54d0bdd1b082"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8eec588",
+        "inboundWrapperVtableRva": "0x5e89058",
+        "rc4VtableRva": "0x5e85198"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x516b027",
+          "bytes": "488b055a15d803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x516b040",
+          "bytes": "4889054115d803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5e89058",
+          "entries": [
+            "0x222c4e0",
+            "0x325b380"
+          ]
+        },
+        {
+          "rva": "0x5e85198",
+          "entries": [
+            "0x325a9d0",
+            "0x325a290"
+          ]
+        }
+      ],
+      "evidence": "国际服 Win64rh r67539 (Built.version 2026-12-16/r67539) 只读探测：luaopen_emmy_core 0x516af40，首状态槽 0x8eec588 读/写守卫在位；Lua 根与 AsioGateClient/rpc_handler、inbound/RC4 虚表链已核对；属性预设由当前进程 common.PresetStringIndex 完整只读导出（10156 名称）。"
+    },
+    {
+      "id": "intl-win64r-r67539-20261216",
+      "imageSha256": "ebcb24df051aaf0b4cd768acaf0ad14c8de0efc702fbc4091cbda0ff5d83cbac",
+      "imageSize": "0xd645000",
+      "propertyPreset": {
+        "file": "config/presets/intl-win64rh-r67539-20261216.json",
+        "sha256": "614d4d751c3887624bd884a93d2539b66b7892290ee5487eb64d54d0bdd1b082"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8c016a8",
+        "inboundWrapperVtableRva": "0x5c255b8",
+        "rc4VtableRva": "0x5c216f8"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x4f3f407",
+          "bytes": "488b059a22cc03",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x4f3f420",
+          "bytes": "4889058122cc03",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5c255b8",
+          "entries": [
+            "0x20ff660",
+            "0x3090560"
+          ]
+        },
+        {
+          "rva": "0x5c216f8",
+          "entries": [
+            "0x308fbb0",
+            "0x308f470"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成（国际服 Win64r）：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5c255b8 rc4=0x5c216f8；槽位 0x8c016a8 的读/写指令在位；共读 224867384 字节 / 9420 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用同版本线上一版，首次实战需一次对齐确认。"
+    },
+    {
+      "id": "cn-win64r-20261225",
+      "imageSha256": "256d4561d15d4d220992d82682a90e6da1c12e7c7d8835160814eed63b3ef7e5",
+      "imageSize": "0xd7d9000",
+      "propertyPreset": {
+        "file": "config/presets/cn-20261225.json",
+        "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8f1b0e8",
+        "inboundWrapperVtableRva": "0x5ead2f8",
+        "rc4VtableRva": "0x5ea9438"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x518b7c7",
+          "bytes": "488b051af9d803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x518b7e0",
+          "bytes": "48890501f9d803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5ead2f8",
+          "entries": [
+            "0x223d240",
+            "0x32795e0"
+          ]
+        },
+        {
+          "rva": "0x5ea9438",
+          "entries": [
+            "0x3278c30",
+            "0x32784f0"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成（国服 Win64r）：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5ead2f8 rc4=0x5ea9438；槽位 0x8f1b0e8 的读/写指令在位；共读 226533904 字节 / 9628 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用同版本线上一版，首次实战需一次对齐确认。",
+      "propertyResources": [
+        {
+          "resourceSha256": "6e9f7bbaf74a0dece5ff324d60c8be84b2912c8edf1cf1469b01a7341418d261",
+          "file": "config/presets/cn-20261225.json",
+          "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+        }
+      ]
+    },
+    {
+      "id": "cn-win64rh-20261225",
+      "imageSha256": "621271ea762fdb2a004822abbbfbc79e6364e74c017e80499e6a2befa413fb8f",
+      "imageSize": "0xd7fe000",
+      "propertyPreset": {
+        "file": "config/presets/cn-20261225.json",
+        "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8f1b0e8",
+        "inboundWrapperVtableRva": "0x5ead2f8",
+        "rc4VtableRva": "0x5ea9438"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x518b3f7",
+          "bytes": "488b05eafcd803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x518b410",
+          "bytes": "488905d1fcd803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5ead2f8",
+          "entries": [
+            "0x223d240",
+            "0x32795d0"
+          ]
+        },
+        {
+          "rva": "0x5ea9438",
+          "entries": [
+            "0x3278c20",
+            "0x32784e0"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成（国服 Win64rh）：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5ead2f8 rc4=0x5ea9438；槽位 0x8f1b0e8 的读/写指令在位；共读 226673680 字节 / 9601 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用同版本线上一版，首次实战需一次对齐确认。",
+      "propertyResources": [
+        {
+          "resourceSha256": "6e9f7bbaf74a0dece5ff324d60c8be84b2912c8edf1cf1469b01a7341418d261",
+          "file": "config/presets/cn-20261225.json",
+          "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+        }
+      ]
+    },
+    {
+      "id": "intl-win64rh-r67957-20261221",
+      "imageSha256": "3a97b3ae8983d3f471b085cedb7a0072b321a5e08ce1c0fdbc8234d3801805ab",
+      "imageSize": "0xd801000",
+      "propertyPreset": {
+        "file": "config/presets/intl-win64rh-r67957-20261221.json",
+        "sha256": "5721f806af0d96f9e5039a29592af553b67dbc76a86496e4924e5a83d0bf5305"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8ef91a8",
+        "inboundWrapperVtableRva": "0x5e918d8",
+        "rc4VtableRva": "0x5e8da18"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x5172fc7",
+          "bytes": "488b05da61d803",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x5172fe0",
+          "bytes": "488905c161d803",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5e918d8",
+          "entries": [
+            "0x2234330",
+            "0x32644d0"
+          ]
+        },
+        {
+          "rva": "0x5e8da18",
+          "entries": [
+            "0x3263b20",
+            "0x32633e0"
+          ]
+        }
+      ],
+      "evidence": "国际服 Win64r/Win64rh r67957 (Built.version 2026-12-21/r67957，两个变体镜像同哈希 3a97b3ae… ) 只读探测：inbound=0x5e918d8 rc4=0x5e8da18 slot=0x8ef91a8 读/写守卫在位；属性预设由当前进程 common.PresetStringIndex 完整只读导出（10330 名称），与新客户端属性表一致；无注入、无 Hook、未修改目标进程。"
+    },
+    {
+      "id": "cn-win64rh-20261231",
+      "imageSha256": "ba178607948ef703d3c1da92357e4e887c51784a19d33b962a579f7f4ca4acbd",
+      "imageSize": "0xdb2d000",
+      "propertyPreset": {
+        "file": "config/presets/cn-20261225.json",
+        "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+      },
+      "luaRootLayout": "first-state-allocation",
+      "asioNativeType": 21,
+      "asioClassChain": [
+        {
+          "name": "AsioGateClient",
+          "classStorageBytes": 0
+        },
+        {
+          "name": "rpc_handler",
+          "classStorageBytes": 0
+        }
+      ],
+      "offsets": {
+        "luaAllocationSlotRva": "0x8f8aa68",
+        "inboundWrapperVtableRva": "0x5f078d8",
+        "rc4VtableRva": "0x5f03a18"
+      },
+      "codeGuards": [
+        {
+          "rva": "0x51e0527",
+          "bytes": "488b053aa5da03",
+          "purpose": "first-state allocation slot load"
+        },
+        {
+          "rva": "0x51e0540",
+          "bytes": "48890521a5da03",
+          "purpose": "first-state allocation slot assignment"
+        }
+      ],
+      "vtableGuards": [
+        {
+          "rva": "0x5f078d8",
+          "entries": [
+            "0x227e1b0",
+            "0x32c04f0"
+          ]
+        },
+        {
+          "rva": "0x5f03a18",
+          "entries": [
+            "0x32bfb40",
+            "0x32bf400"
+          ]
+        }
+      ],
+      "evidence": "由战鉴版本适配器生成（国服 Win64rh）：只读打开游戏进程，按 MSVC RTTI 从类名 arc4_crypter@luacrypter@async / algorithm_arc4@luacrypter@async 反查虚表，确认 inbound=0x5f078d8 rc4=0x5f03a18；槽位 0x8f8aa68 的读/写指令在位；共读 230015032 字节 / 9616 次，句柄已关，无注入、无 Hook、未修改目标进程。属性预设沿用同版本线上一版，首次实战需一次对齐确认。",
+      "propertyResources": [
+        {
+          "resourceSha256": "6e9f7bbaf74a0dece5ff324d60c8be84b2912c8edf1cf1469b01a7341418d261",
+          "file": "config/presets/cn-20261225.json",
+          "sha256": "3cf0f39209fcb65915c4424315afdb035d4cd1704386ed71f2c038ab4ba35db8"
+        }
+      ]
+    }
+  ]
+}

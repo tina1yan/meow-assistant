@@ -1,0 +1,8 @@
+{
+  "schema": "yylogs.install/1",
+  "version": "1.87",
+  "backend": "packet",
+  "data_directory": "战鉴",
+  "data_root": "%LOCALAPPDATA%/战鉴",
+  "automatic_capture": false
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "yylogs.boss-resource-defaults/1",
+  "note": "无实体创建包（试炼/挑战等中途接入）战斗空间的 Boss 满血/满真气兜底值：按 npcTemplateNo 索引，仅用于盐反推校验与真气比值。只收录由同模板实体观测到的整值，不做推算。",
+  "bosses": {
+    "22000071": {
+      "name": "无相皇",
+      "maxHp": 826700.7272727274,
+      "maxQi": 800
+    }
+  }
+}

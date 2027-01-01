@@ -1,0 +1,59 @@
+{
+  "schema": "yylogs.win64rh-builds/1",
+  "builds": [
+    {
+      "id": "intl-win64rh-r67539-20261216",
+      "imageSha256": "27187d2801957f4cf8e1270e16388e59b0584034d1f8878550499cefc8abf79e",
+      "decodingProfile": "intl-win64rh-r67539-20261216",
+      "evidence": "国际服 Win64rh r67539 (2026-12-16) 独立镜像；构造器/Lua 根/type21 入站 RC4 链只读验证通过，使用独立导出的 intl 属性预设。"
+    },
+    {
+      "id": "cn-win64rh-r67308-20261215",
+      "imageSha256": "ad5971ea70b4859387c37eadd0cadc81fcf2dadc75759b925033989d0afb6ca3",
+      "decodingProfile": "cn-win64rh-r67308-20261215",
+      "evidence": "The 2026-12-15 r67308 Win64rh binary is a distinct image. Exact constructor/Lua root/type21 cipher checks were repeated read-only; the unchanged LT property resource continues to select cn-20261127."
+    },
+    {
+      "id": "cn-win64rh-r66597-20261206",
+      "imageSha256": "a4b249786ca01450dacf0bd1f79caaa8245a761762563b81eb488f1125d9cb57",
+      "decodingProfile": "cn-win64rh-r66597-20261206",
+      "evidence": "The 2026-12-06 r66597 Win64rh binary is a distinct image. Exact constructor/Lua root/type21 cipher checks were repeated read-only; the unchanged LT property resource continues to select cn-20261127."
+    },
+    {
+      "id": "cn-win64rh-20261106",
+      "imageSha256": "fe67929ca09a351709ec6a4f317ebac4f9ca7e541360c05383b18c51ce17aab8",
+      "decodingProfile": "cn-win64r-20261106",
+      "evidence": "Win64r and Win64rh executables are byte-identical on disk. Reuse the exact-image decoding profile, retaining all runtime structure, connection and wire-alignment guards."
+    },
+    {
+      "id": "cn-win64rh-r65933-20261125",
+      "imageSha256": "d0e878ef6e2723386789c501b920489ef1cb0446903503f734458dfe47182df5",
+      "decodingProfile": "cn-win64rh-r65933-20261125",
+      "evidence": "The 2026-11-25 r65933 Win64rh binary is a distinct image. Exact constructor/Lua root/type21 cipher checks were repeated; it reuses only the previously verified 10268-name property ordering, not the r65588 offsets."
+    },
+    {
+      "id": "cn-win64rh-r65588-20261120",
+      "imageSha256": "c63a12ed2347dd11cd0cda20b64e8a659506c83f20c91026e318487e842e4443",
+      "decodingProfile": "cn-win64r-r65588-20261120",
+      "evidence": "The verified r65588 image has been observed on disk at the Win64rh path as well as Win64r. Admission remains image-specific and requires its independent Lua/cipher checks."
+    },
+    {
+      "id": "cn-win64rh-20261225",
+      "imageSha256": "621271ea762fdb2a004822abbbfbc79e6364e74c017e80499e6a2befa413fb8f",
+      "decodingProfile": "cn-win64rh-20261225",
+      "evidence": "国服 Win64rh 镜像 621271ea762f… 由战鉴版本适配器按 RTTI 定位通过（inbound 0x5ead2f8，rc4 0x5ea9438）。"
+    },
+    {
+      "id": "intl-win64rh-r67957-20261221",
+      "imageSha256": "3a97b3ae8983d3f471b085cedb7a0072b321a5e08ce1c0fdbc8234d3801805ab",
+      "decodingProfile": "intl-win64rh-r67957-20261221",
+      "evidence": "国际服 Win64rh 镜像 3a97b3ae8983… 由战鉴版本适配器按 RTTI 定位通过（inbound 0x5e918d8，rc4 0x5e8da18）。"
+    },
+    {
+      "id": "cn-win64rh-20261231",
+      "imageSha256": "ba178607948ef703d3c1da92357e4e887c51784a19d33b962a579f7f4ca4acbd",
+      "decodingProfile": "cn-win64rh-20261231",
+      "evidence": "国服 Win64rh 镜像 ba178607948e… 由战鉴版本适配器按 RTTI 定位通过（inbound 0x5f078d8，rc4 0x5f03a18）。"
+    }
+  ]
+}
