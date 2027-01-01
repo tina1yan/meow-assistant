@@ -28,6 +28,9 @@ namespace ZhaoyingHud {
   }
   readonly Dictionary<string,Mark> senders=new Dictionary<string,Mark>();
   readonly Dictionary<string,Actor> actors=new Dictionary<string,Actor>();
+  // 2050068 is replicated per player. Switching to 2050069 removes just
+  // one player's instance, even while both deliveries are still active.
+  readonly Dictionary<string,string> participants=new Dictionary<string,string>();
   readonly List<Row> pending=new List<Row>();
   long start,closed,success;
   bool active;
@@ -53,7 +56,7 @@ namespace ZhaoyingHud {
     case "D5AEFF":return "紫";case "A1EAC3":return "绿";}return "";
   }
   void End(long time){
-   active=false;closed=time;start=success=0;senders.Clear();actors.Clear();pending.Clear();
+   active=false;closed=time;start=success=0;senders.Clear();actors.Clear();participants.Clear();pending.Clear();
   }
   public void Eat(Row row){
    string kind=J.S(row,"kind"),code=J.S(row,"buffNo");
@@ -62,8 +65,18 @@ namespace ZhaoyingHud {
    if(time<=0||time<closed||(!off&&kind!="snapshot"&&kind!="update"&&kind!="apply_candidate"))return;
    if(active&&time-start>75000)End(time-1501);
    if(code=="2050068"){
-    if(off){if(time>=start)End(time);return;}
-    if(active||time<=closed+500)return;
+    string who=J.S(row,"targetActorHash"),instance=J.S(row,"buffInstanceHash");
+    if(off){
+     string current;
+     if(!active||time<start||!participants.TryGetValue(who,out current))return;
+     if(instance!=""&&current!=""&&instance!=current)return;
+     participants.Remove(who);
+     if(participants.Count==0)End(time);
+     return;
+    }
+    if(active ? time<start : time<=closed+500)return;
+    if(who!="")participants[who]=instance;
+    if(active)return;
     start=time;active=true;
     foreach(var prior in pending)if(J.Time(prior,"observedAt")>=start-1500)Apply(prior);
     pending.Clear();return;
@@ -265,6 +278,17 @@ namespace ZhaoyingHud {
    var plan=Plan(m,lane,shop,goals);
    if(map==null)return Frame.From(plan);
    bool moving=lane.Departed>0;
+   // The planner needs all five angles. A previously verified lane only
+   // needs its own mirrors: don't hide it while the other lane is turning.
+   // Never reuse an alignment if a required face is moving or unreadable.
+   if(!moving&&lane.Aligned!=null&&plan.Status=="wait"&&
+      (plan.Reason??"").Contains("转动")){
+    var old=lane.Aligned;
+    var path=old.Routes[0];
+    if(path.Shop==lane.Id&&path.Target==lane.Target&&path.MirrorOrder.All(i=>
+       !map.Turning[i]&&map.Faces[i]>=0&&map.Faces[i]==old.Required[i]))
+     plan=old;
+   }
    if(!moving||lane.Aligned==null)
     lane.Aligned=plan.Status=="ok"&&plan.Total==0&&plan.Routes.Length==1&&
        !plan.Routes[0].MirrorOrder.Any(i=>map.Turning[i])?plan:null;
@@ -385,7 +409,9 @@ namespace ZhaoyingHud {
     map.Aligned=f.Done;
     map.Current=Corner(shop,mirrors);map.FirstTurns=f.Counts;f.Map=map;
     map.Moving=lane.Departed>0;map.Dual=!singleRound&&order.Length==2&&order[0].Target!=""&&order[1].Target!="";
-    if(map.Dual&&remaining.Length==2&&!arriving&&goal!=null&&goals.Length==2&&
+    // A pending arrival belongs only to the first lane. The second shop
+    // still has its own valid target and must keep receiving board updates.
+    if(map.Dual&&remaining.Length==2&&goal!=null&&goals.Length==2&&
        remaining[1].Target!=lane.Target&&(lane.Goods==""||lane.Goods!=remaining[1].Goods))
       SecondLane(f,m,lane,remaining[1],shops,mirrors,sorted,goals,now);
    }

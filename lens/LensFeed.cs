@@ -92,7 +92,9 @@ namespace ZhaoyingHud {
    }
    if(result.Total==0)return new Frame("已通",true){Done=true,Sound="15",Required=result.Required};
    var f=new Frame("转镜",true){Counts=result.Turns,Fog=result.Fog};
-   f.Slots=new[]{2,3,4,0,1}.Where(i=>f.Counts[i]>0).ToArray();
+   // Keep the live counts for the next read, but ask for light before a
+   // blocked turn. Unrelated dark mirrors never create an instruction.
+   f.Slots=new[]{2,3,4,0,1}.Where(i=>f.Counts[i]>0).OrderByDescending(i=>f.Fog[i]).ToArray();
    return f;
   }
   // Keep all diagnostics and intermediate states inside the solver. Only
@@ -124,7 +126,9 @@ namespace ZhaoyingHud {
    if(!Orders||Pending||VisualOnly)return this;
    Frame view=(Frame)MemberwiseClone();
    var clips=new List<int>();
-   foreach(int i in Slots){if(Fog[i])continue;clips.Add(map.Clip(i));clips.Add(10+Counts[i]);}
+   // v14 is the existing “先驱雾” cue. Never speak a rotation count for
+   // a blocked mirror, even if its required orientation is already known.
+   foreach(int i in Slots){clips.Add(map.Clip(i));clips.Add(Fog[i]?14:10+Counts[i]);}
    view.Sound=String.Join(",",clips);
    return view;
   }

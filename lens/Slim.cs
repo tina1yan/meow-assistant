@@ -16,7 +16,9 @@ namespace ZhaoyingHud {
    return map==null||map.Locked[i]||!map.Released[i];
   }
   internal static bool Soft(Frame f,Frame row,int i){
-   return row.Pending||row.Fog[i]||((row==f.Next||row.VisualOnly)&&HoldPoint(f.Map,i));
+   if(row.Pending)return true;
+   if(row!=f.Next&&!row.VisualOnly)return false;
+   return row.Fog[i] ? f.Map==null||f.Map.Locked[i] : HoldPoint(f.Map,i);
   }
   static int LineWidth(Frame row){
    return CatWidth+4+(row.Orders?row.Slots.Length*GroupWidth:64);
@@ -55,6 +57,11 @@ namespace ZhaoyingHud {
     using(var line=new Pen(C("795067")))g.DrawLine(line,x-2,y-8,x-2,y+8);
     Text(g,labels.Label(i),x+7,y,38,18,soft?ink:"FFF3F9",true);
     int at=x+(labels.Numbered?39:45);
+    if(row.Fog[i]){
+     Text(g,"先点亮",at,y,GroupWidth-(at-x)-3,17,soft?ink:"FFD87D",true);
+     x+=GroupWidth;
+     continue;
+    }
     Text(g,"转",at,y,19,17,ink,true);
     Center(g,row.Counts[i].ToString(),at+26,y-1,23,soft?ink:"FFA9D1");
     Text(g,"次",at+36,y,20,17,ink,true);
