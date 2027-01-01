@@ -42,7 +42,8 @@ def main():
     args=sys.argv[1:]
     check=args in (['--self-test'],['--self-test-windows'])
     migrating=args[:1]==['--migrate']
-    if args and not (check or migrating):return 64
+    layout=args in (['--migrate-layout'],['--capture-check'])
+    if args and not (check or migrating or layout):return 64
     if migrating and not (len(args)==1 or (len(args)==3 and args[1]=='--previous-settings')):return 64
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('MeowAssistant.Desktop')
     lock=QLockFile(str(HOME/'instance.lock'))
@@ -57,6 +58,17 @@ def main():
         if previous is not None and not previous.is_absolute():return 64
         result=transfer(assistant=previous)
         return 10 if result['failed'] else 0
+    if args==['--migrate-layout']:
+        from capture.migrate import migrate_layout
+        from yylogs.runtime_paths import install_root
+        report=migrate_layout(install_root(), HOME)
+        return 0 if report.get('deleted') is False else 10
+    if args==['--capture-check']:
+        from capture.supervise import self_check
+        from yylogs.runtime_paths import install_root
+        info=self_check(install_root(), HOME)
+        print(json.dumps(info, ensure_ascii=False))
+        return 0 if info.get('ready') else 11
     app=QApplication(sys.argv[:1])
     app.setApplicationName('喵喵小助手')
     app.setOrganizationName('MeowAssistant')
@@ -64,6 +76,11 @@ def main():
     app.setWindowIcon(app_icon())
     app.setStyle('Fusion')
     apply_readable_default_font(app)
+    from capture.supervise import CaptureSupervisor
+    supervisor=CaptureSupervisor(ROOT, user_workspace())
+    if not check:
+        try:supervisor.start()
+        except OSError:pass
     win=Window(user_workspace(),close_to_tray=not check,capture_backend='packet',defer_initial_load=True,
                remember_overlays=not check)
     if check:
@@ -82,6 +99,7 @@ def main():
         QTimer.singleShot(30000,lambda:app.exit(74))
     win.show()
     code=app.exec()
+    supervisor.stop()
     lock.unlock()
     return code
 

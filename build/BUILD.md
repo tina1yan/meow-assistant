@@ -35,7 +35,7 @@ $compiler = 'C:\Inno Setup 6\ISCC.exe'
 
 | 路径 | 说明 |
 | --- | --- |
-| `build/payload/` | 安装前的程序文件。含桌面入口、运行环境、浮窗、中文图解和本地分析源码。 |
+| `build/payload/` | 安装前的程序文件。含桌面入口、运行环境、浮窗、中文图解、采集监督和分析源码。引擎二进制不在源码包内。 |
 | `install/MeowAssistant-1.2.3-Setup-x64.exe` | 当前用户安装器。安装目录为 `%LOCALAPPDATA%\Programs\MeowAssistantReader`。 |
 | `install/MeowAssistant-1.2.3-Source.zip` | 相同版本的源码与文档。顶层目录名为 `MeowAssistant`。不含编译后的程序。 |
 

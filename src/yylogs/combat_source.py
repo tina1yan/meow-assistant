@@ -38,6 +38,10 @@ def local_dir(path):
 def paths():
     home=Path(os.environ['LOCALAPPDATA'])
     seen=set()
+    owned=default_workspace()/'captures'/'logs_research'
+    if local_dir(owned) and owned not in seen:
+        yield owned
+        seen.add(owned)
     for name in SOURCE_NAMES:
         root=home/name
         if not local_dir(root):continue

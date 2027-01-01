@@ -53,7 +53,7 @@ UsePreviousGroup=no
 Name: "zh_cn"; MessagesFile: "compiler:Default.isl,ChineseSimplified.isl"
 [Messages]
 WelcomeLabel1=欢迎安装喵喵小助手
-WelcomeLabel2=实时采集正在等待 YYLOGS 更新。%n%n当前 Win64rh 版本可以先导入已有战报和竞速榜单。实时统计、Buff 和双猫转镜需要兼容的 YYLOGS 本机输出。%n%n安装包不含采集引擎。只为当前用户安装，卸载时保留个人数据。
+WelcomeLabel2=安装后可把本机已有的采集引擎复制到 engine 目录。%n%n公开安装包仍不含引擎配置和运行库。只为当前用户安装，卸载时保留个人数据。
 FinishedLabel=安装完成。打开「数据来源」可以查看导入结果和收件夹位置。%n%n在「战斗助手」查看战斗统计、Buff 和妙算镜位是否收到。
 [Tasks]
 #ifndef SANDBOX

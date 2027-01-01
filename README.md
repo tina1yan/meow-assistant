@@ -9,7 +9,7 @@
 >
 > **现在可以用什么？** 在「数据来源 → 战报与榜单 → 导入战报」打开已有战报，到「战斗分析」查看每 10 秒输出、队员表现和伞增接力。竞速榜单可导入已有快照。
 
-[下载 Windows 版](https://github.com/tina1yan/meow-assistant/releases/tag/v1.2.3) · [第一次使用](#第一次使用) · [规则笔记](docs/RULES.md) · [浮窗图解](src/指南/实战浮窗.md) · [常见问题](docs/FAQ.md) · [构建说明](build/BUILD.md)
+[下载 Windows 版](https://github.com/tina1yan/meow-assistant/releases/tag/v1.2.3) · [第一次使用](#第一次使用) · [规则笔记](docs/RULES.md) · [浮窗图解](src/指南/实战浮窗.md) · [常见问题](docs/FAQ.md) · [构建说明](build/BUILD.md) · [采集引擎与目录](docs/ENGINE_LAYOUT.md)
 
 ## 1.2.3 新增 YYLOGS 采集更新
 

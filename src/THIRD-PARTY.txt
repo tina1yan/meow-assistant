@@ -1,7 +1,7 @@
 喵喵小助手 1.2.3 · 本地独立版
 本构建面向本地复盘。原有 GPL-3.0-or-later 组件的许可见 COPYING。应用源代码以 Python、C++ 和 C# 形式随程序提供。
-当前构建保留了本机战报文件的兼容分析、资源目录及原有贡献者声明。NOTICE.txt 为上游历史声明，
-其中提到的采集引擎、协议工具、网络驱动与其他运行组件均未包含在本版中。
+当前源码包保留本机战报文件的兼容分析、资源目录及原有贡献者声明。NOTICE.txt 为上游历史声明。
+采集引擎、协议工具和运行库不进入公开源码包，只从本机已有安装复制到 engine 目录。复制后仍按原 GPL 声明保留 COPYING。
 
 Python 3.12.10   Python Software Foundation   runtime/LICENSE.txt
 Qt 6、PySide6 Essentials 和 shiboken6 6.12.1   The Qt Company Ltd. 及其贡献者

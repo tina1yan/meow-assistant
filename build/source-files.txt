@@ -4,6 +4,7 @@ build/Assemble.ps1
 build/BUILD.md
 build/ChineseSimplified.isl
 build/Meow.iss
+build/Migrate-And-Smoke.ps1
 build/effects_doc.py
 build/package.py
 build/source-files.txt
@@ -12,6 +13,7 @@ build/安装前请读.txt
 docs/DATA_SOURCES.md
 docs/DEVELOPMENT.md
 docs/EFFECTS.md
+docs/ENGINE_LAYOUT.md
 docs/FAQ.md
 docs/RELEASE.md
 docs/RULES.md
@@ -24,6 +26,11 @@ src/LGPL-3.0.txt
 src/Launcher.cpp
 src/NOTICE.txt
 src/THIRD-PARTY.txt
+src/analysis/__init__.py
+src/capture/__init__.py
+src/capture/migrate.py
+src/capture/paths.py
+src/capture/supervise.py
 src/lens/BattleLog.cs
 src/lens/Callouts.cs
 src/lens/CombatMirror.cs
@@ -47,6 +54,7 @@ src/lens/WarningClock.cs
 src/lens/build.ps1
 src/lens/hud.manifest
 src/start.py
+src/ui/__init__.py
 src/voice-v3/v0.wav
 src/voice-v3/v1.wav
 src/voice-v3/v10.wav
@@ -290,4 +298,5 @@ src/指南/转镜连续提示.png
 tests/MirrorExamples.cs
 tests/Test-Mirrors.ps1
 tests/check_source.py
+tests/test_layout.py
 tests/test_sources.py

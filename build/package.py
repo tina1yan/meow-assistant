@@ -38,6 +38,8 @@ tree(src,'*','',lambda f:f.suffix in ('.cpp','.rc','.cmd'))
 tree(src,'lens/*','',lambda f:f.suffix in ('.cs','.manifest','.ps1') or f.name=='MeowLens.exe')
 tree(src,'voice-v3/*','',lambda f:f.stem.startswith('v') and f.stem[1:].isdigit() and f.suffix=='.wav')
 tree(src,'yylogs/**/*.py','',lambda f:True)
+for package in ('capture','analysis','ui'):
+    tree(src,package+'/**/*.py','',lambda f:True)
 for icon in ('转镜连续提示','双猫先出优先','双猫优先切换','双猫共用镜子','团队增益设置'):
     take(src,'指南/'+icon+'.png')
 take(src,'指南/实战浮窗.md')

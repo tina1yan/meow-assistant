@@ -45,6 +45,12 @@ __pycache__/
 logs_research/
 manual_captures/
 sessions/
+/engine/
+/src/engine/
+**/runtime/packet/
+**/presets/
+**/evidence/
+captures/
 UserData/
 Thumbs.db
 .DS_Store

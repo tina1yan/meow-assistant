@@ -29,4 +29,4 @@
 
 ## 版本与来源
 
-发布时核对 [Inno 安装脚本](../build/Meow.iss)、[入口资源版本](../src/Assistant.rc)、[源码包脚本](../build/source_bundle.py) 和首页的版本号。保留适用的版权声明与对应源码。部分兼容分析文件注明源自 `Liquidzk/LQ-yysls-logs`，原始标记保留在源文件中。历史声明不是本版安装清单。独立版继续读取 YYLOGS 已发布的本机 JSON，并在其不可用时改读 ClientLocalLog。抓包解析因需要游戏进程内的会话状态而停用。实时采集切换、客户端名单和原生日志见 [数据来源](DATA_SOURCES.md)。
+发布时核对 [Inno 安装脚本](../build/Meow.iss)、[入口资源版本](../src/Assistant.rc)、[源码包脚本](../build/source_bundle.py) 和首页的版本号。保留适用的版权声明与对应源码。部分兼容分析文件注明源自 `Liquidzk/LQ-yysls-logs`，原始标记保留在源文件中。历史声明不是本版安装清单。独立版继续读取 YYLOGS 已发布的本机 JSON，并在其不可用时改读 ClientLocalLog。抓包解析因需要游戏进程内的会话状态而停用。实时采集切换、客户端名单和原生日志见 [数据来源](DATA_SOURCES.md)。引擎目录和迁移见 [采集引擎与目录](ENGINE_LAYOUT.md)。
