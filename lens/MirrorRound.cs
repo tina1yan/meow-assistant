@@ -10,6 +10,8 @@ namespace ZhaoyingHud {
    internal string Id,Goods="",Target="",Color="";
    internal long At,Committed,Departed,Discarded,MissingSince,ShopOff;
    internal int ShopNo;
+   internal Actor Receiver;
+   internal Row LastGoal;
    internal Planner.Result Aligned;
    internal AlignmentCheck Check=new AlignmentCheck();
    internal PathProgress Progress=new PathProgress();
@@ -24,7 +26,9 @@ namespace ZhaoyingHud {
   }
   sealed class Actor {
    internal string Item="";
-   internal long ItemAt,GoalAt,GoalOff,CatAt,CatOff,ItemOff,LastCatOff;
+   internal long ItemAt,GoalAt,GoalOff,CatAt,CatOff,ItemOff,LastCatOff,Delivered;
+   internal int Origin;
+   internal Mark Recovered;
   }
   readonly Dictionary<string,Mark> senders=new Dictionary<string,Mark>();
   readonly Dictionary<string,Actor> actors=new Dictionary<string,Actor>();
@@ -32,8 +36,8 @@ namespace ZhaoyingHud {
   // one player's instance, even while both deliveries are still active.
   readonly Dictionary<string,string> participants=new Dictionary<string,string>();
   readonly List<Row> pending=new List<Row>();
-  long start,closed,success;
-  bool active;
+  long start,closed;
+  bool active,rosterEmpty,sawPortals;
   static string ItemOf(string b){
    switch(b){
     case "2050070": return "元宝龟";case "2050071":return "金丝绣球";
@@ -56,7 +60,16 @@ namespace ZhaoyingHud {
     case "D5AEFF":return "紫";case "A1EAC3":return "绿";}return "";
   }
   void End(long time){
-   active=false;closed=time;start=success=0;senders.Clear();actors.Clear();participants.Clear();pending.Clear();
+   active=rosterEmpty=sawPortals=false;closed=time;start=0;senders.Clear();actors.Clear();participants.Clear();pending.Clear();
+  }
+  void CheckRoster(long time){
+   // A partial capture may have seen only the player who just left.
+   // Keep working as long as a destination is still requesting an item.
+   if(!rosterEmpty)return;
+   if(actors.Values.Any(a=>a.GoalAt>0&&a.Delivered<a.GoalAt&&
+      (a.GoalOff<a.GoalAt||a.ItemOff<a.ItemAt)))return;
+   if(senders.Values.Any(k=>k.Receiver==null&&k.ShopNo>0&&k.ShopOff==0&&k.LastGoal!=null))return;
+   End(time);
   }
   public void Eat(Row row){
    string kind=J.S(row,"kind"),code=J.S(row,"buffNo");
@@ -71,11 +84,12 @@ namespace ZhaoyingHud {
      if(!active||time<start||!participants.TryGetValue(who,out current))return;
      if(instance!=""&&current!=""&&instance!=current)return;
      participants.Remove(who);
-     if(participants.Count==0)End(time);
+     rosterEmpty=participants.Count==0;
+     CheckRoster(time);
      return;
     }
     if(active ? time<start : time<=closed+500)return;
-    if(who!="")participants[who]=instance;
+    if(who!=""){participants[who]=instance;rosterEmpty=false;}
     if(active)return;
     start=time;active=true;
     foreach(var prior in pending)if(J.Time(prior,"observedAt")>=start-1500)Apply(prior);
@@ -86,13 +100,12 @@ namespace ZhaoyingHud {
     if(!off){if(pending.Count>=180)pending.RemoveRange(0,50);pending.Add(row);}
     return;
    }
-   if(time>=start-1500)Apply(row);
+   if(time>=start-1500){Apply(row);CheckRoster(time);}
   }
   void Apply(Row row){
    long t=J.Time(row,"observedAt");
    string id=J.S(row,"targetActorHash"),kind=J.S(row,"kind"),code=J.S(row,"buffNo");
    bool off=kind=="remove"||kind=="remove_candidate";
-   if(code=="2050094"&&!off){success=t;return;}
    if(id=="")return;
    bool picked=code=="2050122"||code=="2050123"||code=="2050124"||code=="2050126";
    if(picked||code=="2050047"||code=="2050084"){
@@ -120,14 +133,28 @@ namespace ZhaoyingHud {
    string goods=ItemOf(code);
    bool goal=code=="2050039"||code=="2050040"||code=="2050038"||code=="2050041";
    bool cat=code=="2050048"||code=="2050086";
-   if(!cat&&!goal&&goods=="")return;
+   if(!cat&&!goal&&goods==""&&code!="2050094")return;
    Actor a;
    if(!actors.TryGetValue(id,out a))a=actors[id]=new Actor();
-   if(goods!=""){
-    if(!off){a.Item=goods;if(a.ItemAt==0||a.ItemOff>0){a.ItemAt=t;a.ItemOff=0;}}
-    else if(a.Item==goods)a.ItemOff=t;
+   if(code=="2050094"){
+    if(!off&&a.GoalAt>0&&t>=a.GoalAt)a.Delivered=t;
+    return;
    }
-   if(goal){if(off)a.GoalOff=t;else if(a.GoalAt==0)a.GoalAt=t;}
+   if(goods!=""){
+    if(!off&&t>=a.ItemAt&&t>=a.ItemOff){
+     if(a.Item!=goods||a.ItemOff>0)a.ItemAt=t;
+     a.Item=goods;a.ItemOff=0;
+    }else if(off&&a.Item==goods&&t>=a.ItemAt)a.ItemOff=t;
+   }
+   if(goal){
+    int origin=code=="2050038"?5:code=="2050039"?6:code=="2050040"?7:8;
+    if(off){if(a.Origin==origin&&t>=a.GoalAt)a.GoalOff=t;}
+    else if(t>=a.GoalAt&&t>=a.GoalOff){
+     if(a.Origin!=origin)a.Recovered=null;
+     if(a.Origin!=origin||a.GoalOff>0)a.GoalAt=t;
+     a.Origin=origin;a.GoalOff=0;
+    }
+   }
    if(cat){
     if(off&&t>=a.CatAt){a.CatOff=t;if(a.CatAt>0)a.LastCatOff=t;}
     else if(!off&&(a.CatAt==0||a.CatOff>0&&t>a.CatOff)){a.CatAt=t;a.CatOff=0;}
@@ -160,6 +187,51 @@ namespace ZhaoyingHud {
     case 7:return "右上";case 8:return "左上";
    }
    return "";
+  }
+  // A late join can miss both the static merchants and the selected-shop
+  // effects. Each receiver also publishes a request and its matching item
+  // together. The map pin can be a different entity, so require a unique
+  // pin at that instant. An item on a bystander or courier is not a request.
+  Mark[] Deliveries(Row[] shops,Row[] goals){
+   var lanes=senders.Values.ToList();
+   foreach(var a in actors.Values){
+    int n=a.Origin;
+    if(n==0||a.GoalAt==0)continue;
+    var lane=lanes.FirstOrDefault(k=>k.ShopNo==n);
+    if(a.ItemAt==0){
+     if(lane!=null&&Math.Abs(a.GoalAt-lane.At)<=1250)lane.Receiver=a;
+     continue;
+    }
+    if(ItemCorner(a.Item)!=MarkerCorner(n))continue;
+    if(lane==null){
+     var match=shops.Where(s=>J.D(s,"serial_id")==n).ToArray();
+     if(match.Length>1)continue;
+     string id=match.Length==1?J.S(match[0],"actor"):"corner:"+n;
+     if(id=="")continue;
+     if(a.Recovered==null){
+      if(a.GoalOff>0||a.ItemOff>0||a.Delivered>=a.GoalAt||
+         Math.Abs(a.ItemAt-a.GoalAt)>1200||
+         lanes.Any(k=>k.ShopNo>0&&Math.Abs(k.At-a.GoalAt)<=1200))continue;
+      var pins=goals.Where(g=>Math.Abs(Created(g)-a.GoalAt)<=1250).ToArray();
+      if(pins.Length!=1||lanes.Any(k=>k.Target==J.S(pins[0],"actor")))continue;
+      a.Recovered=new Mark{At=a.GoalAt,ShopNo=n,Target=J.S(pins[0],"actor"),Goods=a.Item};
+     }
+     // If the real actor arrives later, accept its payment and progress
+     // instead of keeping a duplicate provisional route for this corner.
+     lane=lanes.FirstOrDefault(k=>k.Id==id);
+     if(lane==null){
+      lane=a.Recovered;lane.Id=id;lanes.Add(lane);
+     }else if(lane.ShopNo==0){
+      lane.At=a.Recovered.At;lane.ShopNo=n;
+     }else continue;
+    }
+    if(lane.Goods!=""&&lane.Goods!=a.Item)continue;
+    lane.Goods=a.Item;lane.Receiver=a;
+    if(a.Recovered!=null&&lane.Target==""){
+     lane.Target=a.Recovered.Target;lane.LastGoal=a.Recovered.LastGoal;
+    }
+   }
+   return lanes.ToArray();
   }
   internal static string ShopColor(string goods,string position){
    string item=ItemCorner(goods);
@@ -201,6 +273,8 @@ namespace ZhaoyingHud {
     lane.Target=J.S(valid[0],"actor");
   }
   bool Ended(Mark lane){
+   if(lane.Receiver!=null&&lane.Receiver.Origin==lane.ShopNo&&
+      lane.Receiver.Delivered>=lane.Receiver.GoalAt)return true;
    if(lane.Goods=="")return false;
    var group=actors.Values.Where(a=>a.Item==lane.Goods).ToArray();
    // Some shops keep their marker until both deliveries finish. Retire a
@@ -218,18 +292,46 @@ namespace ZhaoyingHud {
    if(lane.Goods=="")return 0;
    return actors.Values.Where(a=>a.Item==lane.Goods&&a.CatAt>lane.Discarded&&a.CatOff==0).Select(a=>a.CatAt).DefaultIfEmpty(0L).Min();
   }
+  // Spawn order breaks ties. A confirmed payment takes precedence and a
+  // courier already in motion keeps priority over another payment.
+  Mark[] Prioritize(IEnumerable<Mark> lanes){
+   return lanes.Select(k=>new{Lane=k,Ready=ReadyAt(k)})
+    .OrderBy(x=>x.Lane.Departed>0?0:x.Ready>0?1:2)
+    .ThenBy(x=>x.Lane.Departed>0?x.Lane.Departed:x.Ready)
+    .ThenBy(x=>x.Lane.At).Select(x=>x.Lane).ToArray();
+  }
+  // No merchant record also means no departure event. A spawn by itself
+  // is not movement: wait for the matched courier's actual displacement.
+  static bool Moved(Row cat){
+   var from=J.V(cat,"spawn_pos") as System.Collections.IList;
+   var to=J.V(cat,"pos") as System.Collections.IList;
+   if(from==null||to==null||from.Count!=2||to.Count!=2)return false;
+   double distance2=0;
+   for(int i=0;i<2;i++){
+    double a,b;
+    if(!Double.TryParse(Convert.ToString(from[i]),out a)||!Double.TryParse(Convert.ToString(to[i]),out b)||
+       !(Math.Abs(a)<1e7&&Math.Abs(b)<1e7))return false;
+    distance2+=(b-a)*(b-a);
+   }
+   return distance2>4;
+  }
   // The courier can disappear before a retry. Keep the shop and the live
   // target, but re-solve from the shop with no mirrors marked as passed.
   // A new payment or spawn is not required to start adjusting mirrors.
-  bool CurrentAttempt(Mark lane,Row doc,Row[] goals,long now){
-   if(lane.Goods=="")return true;
+  void CurrentAttempt(Mark lane,Row doc,long now){
+   if(lane.Goods=="")return;
    long removed=0;
    foreach(var a in actors.Values)if(a.Item==lane.Goods&&a.CatAt>0){
     removed=Math.Max(removed,a.LastCatOff);
    }
    if(removed>0)lane.Discard(removed);
+   var cat=Cat(doc,lane);
+   if(lane.Departed==0&&lane.Receiver!=null&&lane.Receiver.Recovered!=null&&
+      cat!=null&&ItemOf(J.S(cat,"good_buff"))==lane.Goods&&
+      J.Time(cat,"poseAt")>Math.Max(lane.At,lane.Discarded)&&Moved(cat))
+    lane.Departed=J.Time(cat,"poseAt");
    if(lane.Departed>0){
-    if(Cat(doc,lane)!=null){lane.SawMovingCat=true;lane.MissingSince=0;}
+    if(cat!=null){lane.SawMovingCat=true;lane.MissingSince=0;}
     else if(lane.SawMovingCat&&J.V(doc,"cats") is System.Collections.IList){
      // Tolerate one short gap when the board arrives before the event log.
      // A confirmed removal above takes effect on the very first read.
@@ -238,7 +340,6 @@ namespace ZhaoyingHud {
      if(lane.MissingSince>0&&now-lane.MissingSince>=150)lane.Discard(lane.MissingSince);
     }
    }
-   return lane.Discarded==0||goals.Any(g=>J.S(g,"actor")==lane.Target);
   }
   Frame Heading(Frame f,Mark lane,Row shop,Row[] mirrors,Row goal,int index){
    string position=Position(shop,mirrors),mark=MarkerCorner(lane.ShopNo);
@@ -315,7 +416,6 @@ namespace ZhaoyingHud {
    var nextShop=shops.First(s=>J.S(s,"actor")==k.Id);
    var target=goals.FirstOrDefault(t=>J.S(t,"actor")==k.Target);
    if(target==null||k.Color!=""&&J.S(target,"color")!=""&&Tint(k.Color)!=Tint(J.S(target,"color")))return;
-   if(actors.Values.Any(a=>a.Item==k.Goods&&a.GoalAt>0&&a.GoalOff>=a.GoalAt))return;
    // Both plans use the same orientation snapshot. Keep the other goal
    // as an obstacle, and never share the two couriers' progress or locks.
    var second=new MapData{Faces=f.Map.Faces,Fog=f.Map.Fog,Turning=f.Map.Turning};
@@ -329,10 +429,10 @@ namespace ZhaoyingHud {
   }
   public long Started {get{return start;}}
   // In a late join the four static 22800016 rows can be absent. Recover a
-  // selected corner only if this round's own shop mark and five live mirror
-  // coordinates match the known 妙算 arena. Never use a previous room's IDs.
-  Row[] FillCorners(Row m,Row[] shops,Row[] mirrors){
-   if(shops.Length>=4||senders.Count==0||mirrors.Length!=5)return shops;
+  // selected corner only with this round's shop or paired request and the
+  // five live coordinates of the 妙算 arena. Never use a previous room's IDs.
+  Row[] FillCorners(ref Row m,Row[] shops,Row[] mirrors,Mark[] lanes){
+   if(shops.Length>=4||lanes.Length==0||mirrors.Length!=5)return shops;
    Row[] sorted;
    if(Mirrors.Map(m,out sorted)==null||sorted.Any(x=>x==null))return shops;
    var pts=sorted.Select(x=>J.V(x,"pos") as System.Collections.IList).ToArray();
@@ -343,12 +443,29 @@ namespace ZhaoyingHud {
        Math.Abs(Math.Abs(Convert.ToDouble(pts[i][1])-cz)-11)>.35)return shops;
    }
    var list=shops.ToList();
-   foreach(var k in senders.Values){
+   foreach(var k in lanes){
     if(list.Any(x=>J.S(x,"actor")==k.Id))continue;
     int n=k.ShopNo;
     if(n<5||n>8||list.Any(x=>J.D(x,"serial_id")==n))continue;
     double x0=cx+(n==5||n==7?19:-19),z0=cz+(n<=6?19:-19);
     list.Add(new Row{{"actor",k.Id},{"serial_id",n},{"pos",new double[]{x0,z0}},{"inferred",true}});
+   }
+   // The four edge mirrors are part of the same entry snapshot as the
+   // merchants. Only restore the fixed layout if BOTH tables are empty
+   // and all five live mirror types, serials and positions match. Never
+   // supply a missing edge in a partial, sealed or disabled portal list.
+   var portals=J.V(m,"portals") as System.Collections.IList;
+   var merchants=J.V(m,"shops") as System.Collections.IList;
+   if(!sawPortals&&portals!=null&&portals.Count==0&&merchants!=null&&merchants.Count==0&&
+      list.Count>0&&sorted.All(r=>J.D(r,"no")==22800018)&&
+      sorted.Select(r=>J.D(r,"serial_id")).SequenceEqual(new[]{13d,12d,9d,11d,10d})){
+    m=new Row(m);
+    m["portals"]=new[]{
+     new Row{{"pos",new[]{cx,cz+22}}},
+     new Row{{"pos",new[]{cx-22,cz}}},
+     new Row{{"pos",new[]{cx,cz-22}}},
+     new Row{{"pos",new[]{cx+22,cz}}}
+    };
    }
    return list.ToArray();
   }
@@ -356,49 +473,47 @@ namespace ZhaoyingHud {
    if(!active||start<began-1500||!J.Fresh(now,start,75000))return new Frame("等出镜",true);
    if(m==null||J.Time(m,"updatedAt")<start-1500)return new Frame("等镜位",true);
    Row[] shops=J.Rows(m,"shops").ToArray(),mirrors=J.Rows(m,"mirrors").ToArray();
+   if(J.Rows(m,"portals").Any())sawPortals=true;
+   var goals=J.Rows(m,"targets").Where(x=>Created(x)>=start-1500&&J.S(x,"actor")!="").ToArray();
+   var lanes=Deliveries(shops,goals);
    if(shops.Length<4){
     int count=shops.Length;
-    shops=FillCorners(m,shops,mirrors);
+    shops=FillCorners(ref m,shops,mirrors,lanes);
     if(shops.Length!=count){m=new Row(m);m["shops"]=shops;}
    }
    if(shops.Length==0){
     Row[] ordered;
     return new Frame("等本轮货物标记",true){Map=Mirrors.Map(m,out ordered)};
    }
-   var goals=J.Rows(m,"targets").Where(x=>Created(x)>=start-1500&&J.S(x,"actor")!="").ToArray();
    // Every shop accepts deposits, including corners that have no destination.
    // Once the encounter picked shops, only those shops can claim a goal.
    // A payment at a different corner must not create a second delivery.
-   var order=senders.Values.Where(k=>shops.Any(s=>J.S(s,"actor")==k.Id)).OrderBy(k=>k.At).ToArray();
+   var order=lanes.Where(k=>shops.Any(s=>J.S(s,"actor")==k.Id)).OrderBy(k=>k.At).ToArray();
    var picked=order.Where(k=>k.ShopNo>0).ToArray();
    if(picked.Length>0)order=picked;
    if(order.Length==0||order.Length>2)return new Frame("等掌柜",true);
    foreach(var k in order)Bind(k,shops.First(s=>J.S(s,"actor")==k.Id),goals,order);
    if(order.Length>1&&(order[0].At==order[1].At||(order[0].Target!=""&&order[0].Target==order[1].Target)))return new Frame("等顺序确认",true);
-   // Spawn order is the recommendation. A completed payment/confirmed
-   // courier overrides it, and a delivery in flight takes precedence.
-   var remaining=order.Where(k=>!Ended(k)&&CurrentAttempt(k,m,goals,now))
-    .Where(k=>k.Target!=""&&goals.Any(g=>J.S(g,"actor")==k.Target))
-    .Select(k=>new{Lane=k,Ready=ReadyAt(k)})
-    .OrderBy(x=>x.Lane.Departed>0?0:x.Ready>0?1:2)
-    .ThenBy(x=>x.Lane.Departed>0?x.Lane.Departed:x.Ready)
-    .ThenBy(x=>x.Lane.At).Select(x=>x.Lane).ToArray();
-   if(remaining.Length==0 || success>0&&order.Length==1)return new Frame("本轮结束",true);
-   int stage=order.Count(k=>Ended(k));
+   // The stationary pin can disappear for one board update. Keep only its
+   // location for this request. Faces, fog and courier positions stay live.
+   var live=order.Where(k=>!Ended(k)).ToArray();
+   foreach(var k in live){
+    CurrentAttempt(k,m,now);
+    var pin=goals.FirstOrDefault(g=>J.S(g,"actor")==k.Target);
+    if(pin!=null)k.LastGoal=pin;
+    else if(k.LastGoal!=null&&(k.Receiver!=null||k.ShopNo>0&&k.ShopOff==0)&&J.S(k.LastGoal,"actor")==k.Target&&
+            goals.All(g=>order.Any(other=>other.Target==J.S(g,"actor"))))
+     goals=goals.Concat(new[]{k.LastGoal}).ToArray();
+   }
+   var remaining=Prioritize(live.Where(k=>k.Target!=""&&goals.Any(g=>J.S(g,"actor")==k.Target)));
+   if(remaining.Length==0)return new Frame(live.Length==0?"本轮结束":"等目标确认",true);
+   int stage=order.Length-live.Length;
    var lane=remaining[0];var shop=shops.First(s=>J.S(s,"actor")==lane.Id);
    var goal=goals.FirstOrDefault(t=>J.S(t,"actor")==lane.Target);
    Frame f;
    Row[] sorted;
    var map=Mirrors.Map(m,out sorted);
-   bool arriving=actors.Values.Any(a=>a.Item==lane.Goods&&a.GoalAt>0&&a.GoalOff>=a.GoalAt);
-   if(arriving){
-    // Removal of a target marker alone does not prove successful delivery.
-    f=new Frame("核对中",true);
-    if(map!=null&&lane.Aligned!=null)
-     map.Locked=lane.Progress.Remaining(lane.Aligned.Routes[0],sorted,Cat(m,lane),lane.Departed>0);
-    else if(map!=null)map.Locked=new[]{true,true,true,true,true};
-   }
-   else if(goal==null)f=new Frame("等目标确认",true);
+   if(goal==null)f=new Frame("等目标确认",true);
    else if(lane.Color!=""&&J.S(goal,"color")!=""&&Tint(lane.Color)!=Tint(J.S(goal,"color")))f=new Frame("核对颜色",true);
    else {
     var targets=goals.Where(t=>!order.Any(k=>k!=lane&&k.Target==J.S(t,"actor")&&Ended(k))).ToArray();
