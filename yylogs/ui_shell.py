@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime
 import json
 from PySide6.QtCore import Qt,QUrl,QSize,QSignalBlocker
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices,QPixmap
 from PySide6.QtWidgets import (QWidget,QFrame,QLabel,QPushButton,QVBoxLayout,QHBoxLayout,QGridLayout,QScrollArea,QTableWidgetItem,QHeaderView,QAbstractItemView,QTabBar,QTabWidget,QLineEdit,QMenu,QButtonGroup,QStackedWidget,QSizePolicy,QFileDialog,QComboBox)
 from yylogs import APP_DISPLAY_NAME, BRAND_TAG
 from yylogs.recording_controls import RecordingControls
@@ -71,6 +71,26 @@ def open_with_feedback(w, url, error):
     defer_ui_call(w, run)
 
 
+def brand_banner(height=108):
+    frame=QFrame();frame.setObjectName('brandBanner')
+    box=QHBoxLayout(frame);box.setContentsMargins(10,8,14,8);box.setSpacing(12)
+    art=QLabel();art.setFixedSize(max(280, height*3), height)
+    pix=QPixmap(str(Path(__file__).resolve().parent/'resources'/'brand-banner.jpg'))
+    if not pix.isNull():
+        scaled=pix.scaled(art.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        x=max(0, (scaled.width()-art.width())//2)
+        y=max(0, (scaled.height()-art.height())//2)
+        art.setPixmap(scaled.copy(x, y, art.width(), art.height()))
+    art.setAlignment(Qt.AlignCenter)
+    copy=QVBoxLayout();copy.setSpacing(2)
+    copy.addStretch()
+    copy.addWidget(text(APP_DISPLAY_NAME,'brand'))
+    copy.addWidget(text('双猫转镜 · 实时浮窗 · 战斗复盘','caption'))
+    copy.addStretch()
+    box.addWidget(art,1);box.addLayout(copy)
+    return frame
+
+
 def capture_guide():
     page,box=panel('数据怎么进来',None)
     for value in ('在右上角「检查更新」查看 YYLOGS 的本机版本、官方正式版和实时状态。版本号相同也可能暂时不支持刚更新的游戏。','「开始采集」控制本机采集。暂停连接只暂停喵喵读取。已在外部采集时，请勿同时启动第二份采集。','兼容数据到达后，统计、Buff 和转镜将分别显示。没有实时数据时可先导入战报复盘。'):
@@ -81,9 +101,10 @@ def capture_guide():
 def build_shell(w,account):
     central=QWidget();w.setCentralWidget(central);root=QHBoxLayout(central);root.setContentsMargins(0,0,0,0);root.setSpacing(0)
     w.sidebar=QFrame();w.sidebar.setObjectName('sidebar');root.addWidget(w.sidebar)
-    side=QVBoxLayout(w.sidebar);side.setContentsMargins(12,16,12,16);side.setSpacing(4)
-    brand=QHBoxLayout();brand.setContentsMargins(5,0,0,8);brand.setSpacing(9)
-    brand.addWidget(AppMark(34));brand.addWidget(text(APP_DISPLAY_NAME,'brand'),1);side.addLayout(brand)
+    w.sidebar.setFixedWidth(208)
+    side=QVBoxLayout(w.sidebar);side.setContentsMargins(14,18,14,16);side.setSpacing(6)
+    brand=QHBoxLayout();brand.setContentsMargins(4,0,0,10);brand.setSpacing(10)
+    brand.addWidget(AppMark(36));brand.addWidget(text(APP_DISPLAY_NAME,'brand'),1);side.addLayout(brand)
     w.section_group=QButtonGroup(w);w.section_group.setExclusive(True);w.section_buttons={}
     def add_item(key,icon_name):
         title=SECTIONS[key]
@@ -144,7 +165,7 @@ def build_shell(w,account):
     top.addSpacing(4)
     top.addLayout(controls)
     workspace=QWidget();layout.addWidget(workspace,1)
-    workspace_box=QVBoxLayout(workspace);workspace_box.setContentsMargins(20,18,20,18);workspace_box.setSpacing(8)
+    workspace_box=QVBoxLayout(workspace);workspace_box.setContentsMargins(22,16,22,18);workspace_box.setSpacing(10)
     w.sections=QStackedWidget();workspace_box.addWidget(w.sections,1);w.section_indices={}
     # History gets its own page so the observation workspace can use the full width.
     records=QWidget();record_layout=QHBoxLayout(records);record_layout.setContentsMargins(0,0,0,0);record_layout.setSpacing(8)
@@ -215,6 +236,7 @@ def build_shell(w,account):
     # Capture: one persistent controller, independent from report render/theme/reload.
     capture,capture_box=scroll_page()
     w.game_folder_button=None
+    capture_box.addWidget(brand_banner())
     w.recording_controls=RecordingControls(w.repo.workspace,w,backend=w.capture_backend,game_folder_button=w.game_folder_button)
     w.recording_controls.state_changed.connect(w.update_recording_status);capture_box.addWidget(w.recording_controls)
     if w.capture_backend=='packet':
@@ -248,6 +270,7 @@ def build_shell(w,account):
     pending=configured_workspace(w.capture_backend)
     if pending is not None and (not w.repo.workspace or pending!=Path(w.repo.workspace).resolve()):
         w.storage_pending_label.setText('重启后保存到：'+str(pending));w.storage_pending_label.show()
+    settings_inner.addWidget(brand_banner(88))
     settings_inner.addWidget(appearance)
     versions,version_box=panel('YYLOGS 采集更新',None)
     version_row=QHBoxLayout()

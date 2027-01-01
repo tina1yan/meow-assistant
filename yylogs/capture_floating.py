@@ -13,7 +13,7 @@ from yylogs.overlay_resize import (
     BUFF_CONTENT_SCALE_PREFERENCE, BUFF_SIZE_PREFERENCE, MAX_SCALE, MIN_SCALE,
     OverlayResizeGrip, saved_content_scale, saved_window_size, set_overlay_input_transparent,
 )
-from yylogs.ui_theme import LIGHT, DataTable, capture_tone, floating_styles, native_palette, set_visual_property
+from yylogs.ui_theme import DataTable, capture_tone, floating_styles, native_palette, overlay_palette, set_visual_property
 
 
 SIZE_PREFERENCE = 'capture_floating_size'
@@ -101,7 +101,7 @@ class PartyDamageTable(DataTable):
         super().__init__(0, 5)
         self.scale = 1.
         self._wheel_accum = 0
-        self.set_theme(zzj_overlay_palette(LIGHT))
+        self.set_theme(zzj_overlay_palette(overlay_palette()))
 
     def wheelEvent(self, event):
         """滚轮一次翻一名；滚动条到底或人数不足五名时不吞事件。"""
@@ -270,7 +270,7 @@ class CaptureFloatingWindow(QWidget):
         self.manual_size = None
         self._preferred_position = None
         self._layout_position = None
-        self.theme_palette=LIGHT
+        self.theme_palette=overlay_palette()
         from yylogs.global_hotkey import GlobalHotkey
         self.hotkey=GlobalHotkey(self)
         self.hotkey.activated.connect(self.toggle_click_through)

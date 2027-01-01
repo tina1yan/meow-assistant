@@ -4,9 +4,9 @@ from time import monotonic,time
 from concurrent.futures import ThreadPoolExecutor
 from PySide6.QtCore import Qt,QTimer,Signal,QFileSystemWatcher,QUrl,QSignalBlocker
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QPushButton,QComboBox,QSlider,QHBoxLayout,QWidget,QVBoxLayout,QMessageBox,QSizePolicy)
+from PySide6.QtWidgets import (QPushButton,QComboBox,QSlider,QHBoxLayout,QWidget,QVBoxLayout,QMessageBox,QSizePolicy,QFrame,QLabel)
 from yylogs.studio_shell import label,row,link
-from yylogs.ui_theme import Surface,section_rule
+from yylogs.ui_theme import Surface
 from yylogs.inbox import Inbox,settings
 from yylogs.replay import Replay,clock,meter
 from yylogs.data import Repository
@@ -87,19 +87,38 @@ class RecordingControls(Surface):
         self._backend_action=None
         self.backend_timer=QTimer(self,interval=700)
         self.backend_timer.timeout.connect(self.refresh_capture_backend)
+        self.alert_card=QFrame();self.alert_card.setObjectName('mechanicAlert')
+        alert_box=QVBoxLayout(self.alert_card);alert_box.setContentsMargins(20,16,20,16);alert_box.setSpacing(4)
+        alert_box.addWidget(label('机制提醒','caption'))
+        self.alert_label=QLabel('机制待命');self.alert_label.setObjectName('mechanicAlertText')
+        self.alert_label.setWordWrap(True);self.alert_label.setTextFormat(Qt.PlainText)
+        self.alert_label.setMinimumHeight(64)
+        alert_box.addWidget(self.alert_label)
+        self.box.addWidget(self.alert_card)
+        metrics=QHBoxLayout();metrics.setSpacing(10)
+        self.metric_values={}
+        for key,title in (('duration','本场用时'),('team_dps','全队 DPS'),('team_damage','总伤害')):
+            card=QFrame();card.setObjectName('combatMetric')
+            card_box=QVBoxLayout(card);card_box.setContentsMargins(16,12,16,12);card_box.setSpacing(2)
+            card_box.addWidget(label(title,'caption'))
+            value=QLabel('—');value.setObjectName('combatMetricValue');value.setTextFormat(Qt.PlainText)
+            card_box.addWidget(value);self.metric_values[key]=value
+            metrics.addWidget(card,1)
+        self.box.addLayout(metrics)
         self.channels=QWidget()
         panel=QHBoxLayout(self.channels);panel.setContentsMargins(0,2,0,1);panel.setSpacing(10)
         self.lights=[]
         for title in ('战斗统计','队员 Buff','妙算转镜'):
             field=label(title+'   ·   等待','small')
             field.setAlignment(Qt.AlignCenter)
-            field.setMinimumHeight(33)
+            field.setMinimumHeight(42)
             panel.addWidget(field,1)
             self.lights.append(field)
         self.box.addWidget(self.channels)
         self.show_channels(None)
-        self.box.addWidget(section_rule())
-        h=row(self.box,8)
+        secondary=QFrame();secondary.setObjectName('secondaryTools')
+        secondary_box=QVBoxLayout(secondary);secondary_box.setContentsMargins(14,12,14,12);secondary_box.setSpacing(8)
+        h=QHBoxLayout();h.setSpacing(8)
         h.addWidget(label('浮窗回放','value'))
         self.records=QComboBox()
         self.records.setMinimumWidth(170)
@@ -116,6 +135,7 @@ class RecordingControls(Surface):
         self.stopper=QPushButton('结束')
         self.stopper.clicked.connect(self.stop_session)
         h.addWidget(self.stopper)
+        secondary_box.addLayout(h)
         self.seek_box=QWidget()
         seek=QHBoxLayout(self.seek_box);seek.setContentsMargins(0,0,0,0)
         self.track=QSlider(Qt.Horizontal)
@@ -126,13 +146,14 @@ class RecordingControls(Surface):
         self.marks=QComboBox();self.marks.setMaximumWidth(208)
         self.marks.activated.connect(self.jump)
         for obj in (self.track,self.times,self.marks):seek.addWidget(obj)
-        self.box.addWidget(self.seek_box)
+        secondary_box.addWidget(self.seek_box)
         self.seek_box.hide();self.stopper.hide()
-        self.box.addWidget(section_rule())
-        h=row(self.box,6)
+        h=QHBoxLayout();h.setSpacing(6)
         self.receive=label('','small',True)
         h.addWidget(self.receive,1)
         h.addWidget(link('打开收件夹',self.open_folder))
+        secondary_box.addLayout(h)
+        self.box.addWidget(secondary)
         self.watch_config=None
         self.rescan=False
         self.reset()
@@ -277,6 +298,20 @@ class RecordingControls(Surface):
         self.toggle.setToolTip('打开喵喵自动连接 YYLOGS 的本地输出。暂停仅对本次运行生效，不会操作 YYLOGS 和游戏。')
         self.status_label.setText((self._live_text or '等待 YYLOGS 输出  ·  还没有实时数据') if self.read_enabled else '已暂停连接  ·  可以查看以前的战报')
         self.show_channels(None)
+        self.show_alert('')
+        self.show_metrics(None)
+    def show_alert(self,message):
+        live=bool(message)
+        self.alert_label.setText(message or '机制待命')
+        self.alert_card.setProperty('alertLive', live)
+        style=self.alert_card.style();style.unpolish(self.alert_card);style.polish(self.alert_card)
+    def show_metrics(self,board):
+        board=board or {}
+        duration=board.get('duration')
+        self.metric_values['duration'].setText(clock(duration) if isinstance(duration,(int,float)) else '—')
+        for key in ('team_dps','team_damage'):
+            value=board.get(key)
+            self.metric_values[key].setText(f'{value:,.0f}' if isinstance(value,(int,float)) else '—')
     def show_channels(self,frame):
         if frame and frame.active:
             labels=[('战斗统计',str(len(frame.board.get('members',[])))+' 人' if frame.board.get('members') else '等待计数',bool(frame.board.get('members'))),
@@ -288,7 +323,11 @@ class RecordingControls(Surface):
             content=('●  ' if ok else '○  ')+title+'   '+sub
             if field.text()==content:continue
             field.setText(content)
-            field.setStyleSheet('border-radius:8px; padding:3px 6px;'+('background:rgba(23,168,137,30);color:#198C74;' if ok else 'background:rgba(142,144,167,22);'))
+            palette=getattr(self.w,'p',{}) or {}
+            if ok:
+                field.setStyleSheet(f"border-radius:12px; padding:8px 10px; background:{palette.get('good_bg','#e4f6ef')}; color:{palette.get('jade', palette.get('good','#2c8a70'))};")
+            else:
+                field.setStyleSheet(f"border-radius:12px; padding:8px 10px; background:{palette.get('raised','#f4e8db')}; color:{palette.get('muted','#6b4656')};")
     def toggle_combat(self):
         if self.replay:self.stop_session();return
         if self.loading or self._closing:return
@@ -539,6 +578,8 @@ class RecordingControls(Surface):
             if window.isVisible():window.present(groups.get(k,[]) if k in allowed else [])
         message=hint if w.meow.value('calls',True) and (self.replay or self.combat or w.meow.value('cast',True)) else ''
         if message and self.replay:message='回放  ·  '+message
+        self.show_alert(message)
+        self.show_metrics(board)
         w.meow.display(message)
     def stop_session(self):
         if self.combat:self.toggle_combat();return

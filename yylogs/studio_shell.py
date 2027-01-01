@@ -23,11 +23,11 @@ from yylogs.ui_theme import section_rule
 
 def studio_styles(p):
     return f"""
-    QFrame#sidebar {{border-right:1px solid {p["divider"]};}}
-    QLabel[kind='brand'] {{font-size:17px;font-weight:700;}}
-    QLabel[kind='navGroup'] {{font-size:13px;font-weight:600;color:{p["subtle"]};padding:4px 12px;}}
-    QLabel[kind='title'] {{font-size:20px;font-weight:700;}}
-    QLabel[kind='headline'] {{font-size:18px;font-weight:700;}}
+    QFrame#sidebar {{border-right:1px solid {p["divider"]}; background:{p["side"]};}}
+    QLabel[kind='brand'] {{font-size:18px;font-weight:700;color:{p.get("brand", p["text"])};}}
+    QLabel[kind='navGroup'] {{font-size:13px;font-weight:600;color:{p["subtle"]};padding:6px 12px;}}
+    QLabel[kind='title'] {{font-size:20px;font-weight:700;color:{p.get("brand", p["text"])};}}
+    QLabel[kind='headline'] {{font-size:18px;font-weight:700;color:{p.get("brand", p["text"])};}}
     QLabel[kind='heading'] {{font-size:16px;font-weight:600;}}
     QLabel[kind='caption'],QLabel[kind='draft'] {{font-size:13px;color:{p["subtle"]};}}
     QLabel[kind='small'] {{font-size:13px;}}
@@ -37,7 +37,7 @@ def studio_styles(p):
     QPushButton[sectionNav='true']:checked {{font-weight:600;border:none;background:{p["tint"]};color:{p["accent_text"]};}}
     QPushButton[sectionNav='true']:focus {{border:1px solid {p["accent"]};}}
     QPushButton#studioPrimary {{font-size:14px;font-weight:600;background:{p["primary"]};color:{p["primary_text"]};
-        border:none;border-radius:8px;padding:8px 18px;min-height:20px;}}
+        border:none;border-radius:12px;padding:8px 18px;min-height:20px;}}
     QPushButton#studioPrimary:hover {{background:{p["primary_hover"]};}}
     QPushButton#studioPrimary:pressed {{background:{p["accent_text"]};}}
     QPushButton#studioPrimary:disabled {{background:{p["tint"]};color:{p["accent_text"]};}}
@@ -45,7 +45,7 @@ def studio_styles(p):
     QPushButton[studioLink='true'] {{background:transparent;color:{p["accent_text"]};border:1px solid transparent;padding:5px 9px;}}
     QPushButton[studioLink='true']:hover {{background:{p["tint"]};}}
     QPushButton[studioLink='true']:focus {{border:1px solid {p["accent"]};}}
-    QFrame[studioCard='true'],QFrame#helpSheet {{background:{p["panel"]};border:1px solid {p["divider"]};border-radius:14px;}}
+    QFrame[studioCard='true'],QFrame#helpSheet {{background:{p["panel"]};border:1px solid {p["divider"]};border-radius:16px;}}
     QFrame[seg='true'] {{background:{p["raised"]};border:1px solid {p["divider"]};border-radius:9px;}}
     QPushButton[seg='true'] {{font-size:14px;color:{p["muted"]};background:transparent;border-radius:6px;padding:3px 12px;border:1px solid transparent;}}
     QPushButton[seg='true']:hover {{color:{p["accent_text"]};}}
