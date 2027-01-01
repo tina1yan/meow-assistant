@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from yylogs.client_gate import explain, inspect_clients
 from yylogs.clv2_log import read_records
+from yylogs.collector_hub import choose_live, materialize_live
+from yylogs.live_events import read_live_events
 from yylogs.native_log_source import inspect
 from yylogs.packet_gate import inspect_capture
 
@@ -85,7 +87,76 @@ def test_native_and_gate():
         assert report["found"] and report["records"] == 1 and report["fresh"]
 
 
+def _stamp(now):
+    return time_iso(now)
+
+
+def time_iso(now):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(now, timezone.utc).isoformat()
+
+
+def test_failover_prefers_supported_live_collector():
+    now = 1_800_000_000
+    choice = choose_live(
+        [
+            {"name": "yylogs", "live": False, "supports": False, "mirror": False, "stamp": 0},
+            {"name": "liquidzk", "live": True, "supports": True, "mirror": False, "stamp": now},
+        ]
+    )
+    assert choice["name"] == "liquidzk"
+
+
+def test_failover_keeps_mirror_capable_collector():
+    now = 1_800_000_000
+    choice = choose_live(
+        [
+            {"name": "yylogs", "live": True, "supports": True, "mirror": True, "stamp": now - 1},
+            {"name": "liquidzk", "live": True, "supports": True, "mirror": False, "stamp": now},
+        ]
+    )
+    assert choice["name"] == "yylogs"
+
+
+def test_common_feed_exposes_mechanic_events():
+    now = 1_800_000_000.0
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        source = root / "lq" / "sessions" / "s1" / "capture"
+        battle = source / "battles" / "b1" / "events"
+        battle.mkdir(parents=True)
+        session = "sess-1"
+        latest = {
+            "source": {"mode": "live", "sessionId": session},
+            "health": {"session": "valid", "status": "healthy", "gap": False, "stale": False},
+            "lastPacketObservedAt": time_iso(now),
+            "observedAt": time_iso(now),
+            "battleTimer": {"phase": "active", "startObservedAt": time_iso(now - 10)},
+            "encounterScene": {"present": True, "spaceHash": "room"},
+            "actors": [],
+        }
+        (source / "latest.json").write_text(json.dumps(latest), encoding="utf-8")
+        (battle / "action-events.jsonl").write_text(json.dumps({
+            "observedAt": time_iso(now),
+            "actionKind": "cast",
+            "rawSkillId": "22800014",
+            "source": {"sessionId": session},
+        }) + "\n", encoding="utf-8")
+        feed = materialize_live(root / "workspace", source, session)
+        rows = read_live_events(feed, "action")
+        assert rows and rows[0]["rawSkillId"] == "22800014"
+        assert (feed / "latest.json").is_file()
+        assert "manual_captures" in str(feed)
+        session_root = feed.parents[3]
+        service = json.loads((session_root / "packet" / "service.json").read_text(encoding="utf-8"))
+        assert service["message"] == "采集已就绪"
+        assert Path(service["latestPath"]).name == "latest.json"
+
+
 if __name__ == "__main__":
     test_allowlist_message()
     test_native_and_gate()
+    test_failover_prefers_supported_live_collector()
+    test_failover_keeps_mirror_capable_collector()
+    test_common_feed_exposes_mechanic_events()
     print("PASS source checks")

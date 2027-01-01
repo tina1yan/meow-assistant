@@ -13,6 +13,8 @@ from yylogs.runtime_paths import default_workspace
 from yylogs.manual_recording import atomic_json
 from yylogs.meow_calls import Calls
 from yylogs.encounter_vitals import MiaoVitals,Steady
+from yylogs.collector_hub import choose_live, materialize_live
+from yylogs.liquidzk_source import find_live
 from yylogs.source_hub import fallback_status
 
 ISSUES=(ValueError,TypeError,KeyError,OSError,AttributeError,IndexError,RecursionError,OverflowError)
@@ -289,20 +291,52 @@ class Publisher:
         if now>=self.next_config:
             self.dirs=list(paths());self.next_config=now+5
         message=Reading(WAITING if self.dirs else EMPTY)
+        yylogs_pair=None
         for directory in self.dirs:
             try:
                 pair=active(directory,self.dirs)
                 if pair is None:continue
                 message=self.fetch(*pair,profile,enabled,now,mechanics)
-                if message.connected:break
+                if message.connected:
+                    yylogs_pair=pair
+                    break
             except ISSUES:
                 message=Reading('正在等待 YYLOGS 完成本次写入',stale=True)
+        liquid=None
+        try:liquid=find_live(now=now)
+        except ISSUES:liquid=None
+        candidates=[]
+        if message.connected and yylogs_pair:
+            mirror=yylogs_pair[1].with_name('maoniang-mirror.json').is_file()
+            candidates.append(dict(name='yylogs', live=True, supports=True, mirror=mirror, stamp=now, message=message))
+        if liquid:
+            candidates.append(dict(name='liquidzk', live=True, supports=True,
+                                   mirror=liquid['mirror'], stamp=liquid['stamp'], liquid=liquid))
+        choice=choose_live(candidates)
+        if choice and choice['name']=='liquidzk':
+            try:
+                capture=materialize_live(self.workspace, choice['liquid']['capture'], choice['liquid']['session'])
+                origin=self.workspace/'logs_research'
+                pair=active(origin,(origin,))
+                if pair:
+                    if self.current!=pair[1]:
+                        self.reset();self.current=pair[1]
+                    message=self.fetch(*pair,profile,enabled,now,mechanics)
+                    if message.connected:
+                        message.text=message.text.replace('YYLOGS','燕云 logs',1)
+                        if not capture.joinpath('maoniang-mirror.json').is_file() and message.boss=='妙算':
+                            message.mirror_status='燕云 logs 未写出镜面朝向'
+                            message.mirror_ok=False
+            except ISSUES:
+                message=Reading('正在等待燕云 logs 完成本次写入',stale=True)
+        elif choice and choice['name']=='yylogs':
+            message=choice['message']
         if not message.connected:
             if self.hold and message.stale and 0<=now-self.hold[0]<.32:return self.hold[1]
             if self.current:self.reset()
             try:
                 fallback=fallback_status(self.workspace, message.text, now=now)
-                message=Reading(fallback['text'], connected=fallback['connected'], stale=message.stale)
+                message=Reading(fallback['text'], connected=False, stale=message.stale)
             except ISSUES:
                 pass
         elif message.active:self.hold=(now,message)

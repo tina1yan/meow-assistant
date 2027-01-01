@@ -15,13 +15,20 @@
 
 喵喵只做三件事：找到这两份名单、计算本机 `yysls.exe` 的哈希、用中文说明原因。它不分析游戏程序，不读取进程，不推导解码配置，也不解密流量。
 
-## 三条可用的数据
+## 实时来源会自动切换
+
+机制提示和转镜需要实时战斗数据。喵喵按这个顺序选用当前能用的采集输出：
 
 | 来源 | 作用 |
 | --- | --- |
-| YYLOGS 已写出的本机 JSON | 外部采集仍在输出时，继续按原路径读取 |
-| ClientLocalLog | Packet 不可用时，读取 `PVE` 与 `SKILL_WIN_DIAG` 下的 CLv2 `.bin` |
+| YYLOGS Packet 已写出的本机 JSON | 含 `latest.json`、战斗事件和 `maoniang-mirror.json` 镜面朝向 |
+| 燕云 logs（oh-my-yysls-logs）本机输出 | 只读它正在写出的 `capture/latest.json` 和战斗事件，不复制其程序代码 |
+| ClientLocalLog | 离线补充。读取 `PVE` 与 `SKILL_WIN_DIAG` 的 CLv2 `.bin`，不能提供转镜朝向 |
 | 已有战报 | 「导入战报」继续打开 `.yylogs`、ZIP 和兼容 JSON |
+
+两边都在输出时，优先选用带镜面朝向的一路。提示和转镜只读喵喵整理后的同一份实时目录，不区分是哪一个采集端写入。
+
+燕云 logs 0.5.15 的 `client-build.json` 含 Win64r `256d4561d15d4d220992d82682a90e6da1c12e7c7d8835160814eed63b3ef7e5`，不含 2026-12-31 的 Win64rh。它的公开输出里没有 `maoniang-mirror.json`。因此在它补上镜面朝向之前，转镜仍要靠能写出该文件的实时采集。当前两份名单都未列入 12 月 31 日 Win64rh 时，先改用仍受支持的 Win64r（DX11）。
 
 原生日志目前用来确认文件能解开、是否仍在更新。没有样本前，不把日志里的数字显示成 DPS、Buff 或镜位。
 

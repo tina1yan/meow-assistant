@@ -102,6 +102,7 @@ src/yylogs/chart_paint.py
 src/yylogs/chart_tooltip.py
 src/yylogs/client_gate.py
 src/yylogs/clv2_log.py
+src/yylogs/collector_hub.py
 src/yylogs/combat_rules.py
 src/yylogs/combat_source.py
 src/yylogs/companion.py
@@ -131,8 +132,10 @@ src/yylogs/health_import.py
 src/yylogs/health_views.py
 src/yylogs/icons.py
 src/yylogs/inbox.py
+src/yylogs/liquidzk_source.py
 src/yylogs/live.py
 src/yylogs/live_buff_monitor.py
+src/yylogs/live_events.py
 src/yylogs/live_party_dps.py
 src/yylogs/log_export.py
 src/yylogs/manual_capture_timing.py

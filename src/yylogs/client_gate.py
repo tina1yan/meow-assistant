@@ -189,7 +189,7 @@ def explain(report):
             "这是名单缺少这份程序哈希，不是喵喵界面自己拒绝。"
         )
         if dx.get("found") and dx.get("supported"):
-            text += " 本机 Win64r（DX11）的 yysls.exe 仍在名单中，可先改用该客户端。"
+            text += " 本机 Win64r（DX11）的 yysls.exe 仍在名单中，可先改用该客户端以恢复实时采集。"
         elif dx.get("found"):
             text += " 本机 Win64r 的程序也不在当前名单中。"
         else:
