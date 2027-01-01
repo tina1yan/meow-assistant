@@ -42,13 +42,11 @@ def _log_files(root: Path):
         for path in root.rglob("*.bin"):
             if path.is_symlink() or not path.is_file() or not _wanted(path):
                 continue
-            found.append(path)
-            if len(found) >= 400:
-                break
+            found.append((path.stat().st_mtime, path))
     except OSError:
         return []
-    found.sort(key=lambda item: item.stat().st_mtime, reverse=True)
-    return found[:MAX_FILES]
+    found.sort(key=lambda item: item[0], reverse=True)
+    return [path for _, path in found[:MAX_FILES]]
 
 
 def inspect(workspace=None, *, now=None):

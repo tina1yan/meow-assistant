@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import struct
 import sys
 import tempfile
@@ -85,6 +86,14 @@ def test_native_and_gate():
         assert rows[0][3][0][4] == 450
         report = inspect(Path(tmp), now=path.stat().st_mtime)
         assert report["found"] and report["records"] == 1 and report["fresh"]
+        older = Path(tmp) / "logs_research" / "client_logs" / "role" / "PVE"
+        for index in range(401):
+            stale = older / f"old-{index:03d}.bin"
+            stale.write_bytes(b"CLv2")
+            os.utime(stale, (1, 1))
+        path.write_bytes(blob)
+        newest = inspect(Path(tmp), now=path.stat().st_mtime)
+        assert newest["fresh"] and newest["records"] == 1
 
 
 def _stamp(now):

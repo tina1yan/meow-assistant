@@ -40,18 +40,15 @@ def _collect_hashes(value, found):
 
 def packet_roots(extra=()):
     roots = []
-    configured = os.environ.get("MEOW_PACKET_BASE") or os.environ.get("MEOW_ZHANJIAN_INSTALL")
-    if configured:
-        roots.append(Path(configured))
+    try:
+        from yylogs.yylogs_release import _directories
+        roots.extend(path for path, _label in _directories())
+    except (ImportError, OSError, RuntimeError):
+        pass
     local = os.environ.get("LOCALAPPDATA")
     if local:
         base = Path(local)
-        roots.extend((
-            base / "Programs" / "MeowAssistant" / "components" / "燕云竞速工具",
-            base / "Programs" / "YYLOGS-Packet",
-            base / "Programs" / "YYLOGS",
-            base / "MeowAssistant" / "components" / "packet-drop",
-        ))
+        roots.append(base / "MeowAssistant" / "components" / "packet-drop")
         store = base / "MeowAssistant" / "components" / "YYLOGS-Packet"
         if store.is_dir() and not store.is_symlink():
             try:
