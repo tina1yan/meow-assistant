@@ -9,6 +9,7 @@ build/package.py
 build/source-files.txt
 build/source_bundle.py
 build/安装前请读.txt
+docs/DATA_SOURCES.md
 docs/DEVELOPMENT.md
 docs/EFFECTS.md
 docs/FAQ.md
@@ -99,6 +100,8 @@ src/yylogs/capture_floating.py
 src/yylogs/capture_status_text.py
 src/yylogs/chart_paint.py
 src/yylogs/chart_tooltip.py
+src/yylogs/client_gate.py
+src/yylogs/clv2_log.py
 src/yylogs/combat_rules.py
 src/yylogs/combat_source.py
 src/yylogs/companion.py
@@ -131,6 +134,7 @@ src/yylogs/inbox.py
 src/yylogs/live.py
 src/yylogs/live_buff_monitor.py
 src/yylogs/live_party_dps.py
+src/yylogs/log_export.py
 src/yylogs/manual_capture_timing.py
 src/yylogs/manual_recording.py
 src/yylogs/maoniang_route.py
@@ -141,6 +145,8 @@ src/yylogs/member_status_views.py
 src/yylogs/meow.py
 src/yylogs/meow_calls.py
 src/yylogs/move_in.py
+src/yylogs/msgpack_lite.py
+src/yylogs/native_log_source.py
 src/yylogs/observation_preferences.py
 src/yylogs/observation_views.py
 src/yylogs/overlay_diagnostics.py
@@ -148,7 +154,9 @@ src/yylogs/overlay_resize.py
 src/yylogs/own_buff_floating.py
 src/yylogs/packet_action_archive.py
 src/yylogs/packet_battle_logs.py
+src/yylogs/packet_drop.py
 src/yylogs/packet_entities.py
+src/yylogs/packet_gate.py
 src/yylogs/packet_hit_results.py
 src/yylogs/packet_limits.py
 src/yylogs/packet_observations.py
@@ -247,6 +255,7 @@ src/yylogs/settlement_views.py
 src/yylogs/shield_monitor.py
 src/yylogs/shield_value.py
 src/yylogs/skill_styles.py
+src/yylogs/source_hub.py
 src/yylogs/source_view.py
 src/yylogs/status_catalog.py
 src/yylogs/status_journal.py
@@ -278,3 +287,4 @@ src/指南/转镜连续提示.png
 tests/MirrorExamples.cs
 tests/Test-Mirrors.ps1
 tests/check_source.py
+tests/test_sources.py

@@ -13,6 +13,7 @@ from yylogs.runtime_paths import default_workspace
 from yylogs.manual_recording import atomic_json
 from yylogs.meow_calls import Calls
 from yylogs.encounter_vitals import MiaoVitals,Steady
+from yylogs.source_hub import fallback_status
 
 ISSUES=(ValueError,TypeError,KeyError,OSError,AttributeError,IndexError,RecursionError,OverflowError)
 EMPTY='未找到 YYLOGS 数据目录  ·  正在自动查找，也可导入战报复盘'
@@ -299,6 +300,11 @@ class Publisher:
         if not message.connected:
             if self.hold and message.stale and 0<=now-self.hold[0]<.32:return self.hold[1]
             if self.current:self.reset()
+            try:
+                fallback=fallback_status(self.workspace, message.text, now=now)
+                message=Reading(fallback['text'], connected=fallback['connected'], stale=message.stale)
+            except ISSUES:
+                pass
         elif message.active:self.hold=(now,message)
         if ingest and not message.active:
             try:message.changed=self.ingest(now)
