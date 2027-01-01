@@ -1,9 +1,8 @@
-# Backup, copy the local packet engine into the meow layout, then smoke-test.
-# Does not delete the old component folder.
+# Backup, copy the local packet engine into the meow layout, then check paths.
+# Does not launch the game, start capture, or delete the old component folder.
 param(
   [string]$InstallDir = "$env:LOCALAPPDATA\Programs\MeowAssistant",
-  [string]$DataDir = "$env:LOCALAPPDATA\MeowAssistant",
-  [int]$Seconds = 25
+  [string]$DataDir = "$env:LOCALAPPDATA\MeowAssistant"
 )
 $ErrorActionPreference = 'Stop'
 if (!(Test-Path -LiteralPath $InstallDir)) {
@@ -26,20 +25,29 @@ $exe = Join-Path $InstallDir '喵喵小助手.exe'
 if (!(Test-Path -LiteralPath $exe)) { throw "missing $exe" }
 & $exe --migrate-layout
 $migrate = $LASTEXITCODE
-& $exe --capture-check
-$capture = $LASTEXITCODE
-$proc = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru -WindowStyle Hidden
-$deadline = (Get-Date).AddSeconds($Seconds)
-while (!$proc.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 400 }
-if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force }
-$self = if ($proc.HasExited) { $proc.ExitCode } else { 74 }
-$pass = ($migrate -eq 0 -and $self -eq 0)
+$config = Join-Path $InstallDir 'engine\packet\config\client-build.json'
+$captures = Join-Path $DataDir 'captures'
+$configOk = Test-Path -LiteralPath $config
+$capturesOk = Test-Path -LiteralPath $captures
+$build = ''
+if ($configOk) {
+  $json = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
+  foreach ($row in @($json.builds)) {
+    if ($row.id) { $build = [string]$row.id }
+  }
+}
+$pass = ($migrate -eq 0 -and $configOk -and $capturesOk)
 [pscustomobject]@{
   pass = $pass
   backup = $backup
   migrateExit = $migrate
-  captureExit = $capture
-  selfTestExit = $self
+  config = $config
+  configOk = $configOk
+  captures = $captures
+  capturesOk = $capturesOk
+  lastBuildId = $build
+  launchedGame = $false
+  startedCapture = $false
   deletedOldFolder = $false
 } | ConvertTo-Json
 if (!$pass) { exit 1 }

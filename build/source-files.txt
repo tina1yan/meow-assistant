@@ -28,6 +28,7 @@ src/NOTICE.txt
 src/THIRD-PARTY.txt
 src/analysis/__init__.py
 src/capture/__init__.py
+src/capture/live_log.py
 src/capture/migrate.py
 src/capture/paths.py
 src/capture/supervise.py

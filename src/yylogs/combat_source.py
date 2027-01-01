@@ -16,6 +16,9 @@ from yylogs.encounter_vitals import MiaoVitals,Steady
 from yylogs.collector_hub import choose_live, materialize_live
 from yylogs.liquidzk_source import find_live
 from yylogs.source_hub import fallback_status
+from capture.live_log import line as live_line
+from capture.supervise import matched_build
+from capture.paths import engine_root
 
 ISSUES=(ValueError,TypeError,KeyError,OSError,AttributeError,IndexError,RecursionError,OverflowError)
 EMPTY='未找到 YYLOGS 数据目录  ·  正在自动查找，也可导入战报复盘'
@@ -266,6 +269,9 @@ class Publisher:
         try:self.known=set(read_map(self.known_file,2*1024*1024).get('ids',[]))
         except ISSUES:self.known=set()
         self.next_config=0
+        self.logged_collector=''
+        self.logged_combat=False
+        self.logged_mechanic=False
     def ingest(self,now):
         if now<self.next_archive:return 0
         self.next_archive=now+3
@@ -317,6 +323,12 @@ class Publisher:
             candidates.append(dict(name='liquidzk', live=True, supports=True,
                                    mirror=liquid['mirror'], stamp=liquid['stamp'], liquid=liquid))
         choice=choose_live(candidates)
+        if choice and choice['name']!=self.logged_collector:
+            self.logged_collector=choice['name']
+            live_line('collector selected %s', choice['name'])
+            build=matched_build(engine_root())
+            if build:
+                live_line('client build matched %s', build)
         if choice and choice['name']=='liquidzk':
             try:
                 capture=materialize_live(self.workspace, choice['liquid']['capture'], choice['liquid']['session'])
@@ -344,6 +356,12 @@ class Publisher:
             except ISSUES:
                 pass
         elif message.active:self.hold=(now,message)
+        if message.active and not self.logged_combat:
+            self.logged_combat=True
+            live_line('first combat event received')
+        if (message.cue or message.events) and not self.logged_mechanic:
+            self.logged_mechanic=True
+            live_line('first mechanic event received')
         if ingest and not message.active:
             try:message.changed=self.ingest(now)
             except ISSUES:message.notes+=('战后同步暂不可用',)

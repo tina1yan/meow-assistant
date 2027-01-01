@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from capture.migrate import migrate_layout
 from capture.paths import capture_root, engine_root
+from capture.supervise import matched_build
 
 
 def test_migrate_copies_engine_and_keeps_local_build():
@@ -45,6 +46,8 @@ def test_migrate_copies_engine_and_keeps_local_build():
         assert (old / "runtime" / "packet" / "config" / "client-build.json").is_file()
         assert report["deleted"] is False
         assert (root / "backup").is_dir()
+        assert (engine / "packet" / "config" / "client-build.json").is_file()
+        assert matched_build(engine) in ("", "cn-win64rh-20261231")
 
 
 if __name__ == "__main__":

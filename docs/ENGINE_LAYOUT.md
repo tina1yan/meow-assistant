@@ -40,4 +40,4 @@
 powershell -ExecutionPolicy Bypass -File .\build\Migrate-And-Smoke.ps1
 ```
 
-脚本会先备份，再迁移，再启动约 25 秒自检，最后报告通过或失败。它不删除旧目录。
+脚本会先备份，再迁移，再检查引擎配置和采集目录是否到位。它不启动游戏，不启动采集，也不删除旧目录。实机测试时查看 `%LOCALAPPDATA%\MeowAssistant\meow.log`，其中会记录选用的采集端、匹配到的客户端版本、采集会话开始，以及第一条战斗和机制事件。

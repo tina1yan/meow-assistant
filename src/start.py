@@ -21,11 +21,13 @@ os.environ['QT_LOGGING_RULES'] = 'qt.qpa.*=false'
 if hasattr(os,'add_dll_directory'):
     _handles=[os.add_dll_directory(str(p)) for p in (ROOT/'deps/PySide6',ROOT/'deps/shiboken6') if p.is_dir()]
 from yylogs.runtime_paths import default_workspace,user_workspace
+from capture.live_log import setup as setup_live_log
 HOME = default_workspace()
 HOME.mkdir(parents=True, exist_ok=True)
 os.chdir(HOME)
 handler = logging.handlers.RotatingFileHandler(HOME/'meow.log',maxBytes=524288,backupCount=2,encoding='utf-8')
 logging.basicConfig(handlers=[handler],level=logging.WARNING,format='%(asctime)s %(levelname)s %(message)s')
+setup_live_log(handler)
 
 def record_error(etype, value, tb):
     # Keep stack locations for diagnosis without copying user content into logs.
@@ -42,7 +44,7 @@ def main():
     args=sys.argv[1:]
     check=args in (['--self-test'],['--self-test-windows'])
     migrating=args[:1]==['--migrate']
-    layout=args in (['--migrate-layout'],['--capture-check'])
+    layout=args in (['--migrate-layout'],['--capture-check'],['--layout-check'])
     if args and not (check or migrating or layout):return 64
     if migrating and not (len(args)==1 or (len(args)==3 and args[1]=='--previous-settings')):return 64
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('MeowAssistant.Desktop')
@@ -63,7 +65,7 @@ def main():
         from yylogs.runtime_paths import install_root
         report=migrate_layout(install_root(), HOME)
         return 0 if report.get('deleted') is False else 10
-    if args==['--capture-check']:
+    if args in (['--capture-check'],['--layout-check']):
         from capture.supervise import self_check
         from yylogs.runtime_paths import install_root
         info=self_check(install_root(), HOME)

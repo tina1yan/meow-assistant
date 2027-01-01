@@ -1,12 +1,15 @@
 """Launch and watch the bundled packet engine. Does not decrypt traffic."""
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+from capture.live_log import line
 from capture.paths import capture_root, engine_root
+from yylogs.client_gate import file_sha256, find_exe
 
 SERVICE_NAMES = (
     "scripts/run_yylogs_packet_service.py",
@@ -68,6 +71,7 @@ class CaptureSupervisor:
         )
         info = self.status()
         info["pid"] = self.proc.pid
+        line("capture session start")
         return info
 
     def stop(self):
@@ -80,8 +84,38 @@ class CaptureSupervisor:
         self.proc = None
 
 
+def matched_build(engine: Path):
+    path = engine / "packet" / "config" / "client-build.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return ""
+    builds = data.get("builds") if isinstance(data, dict) else None
+    if not isinstance(builds, list):
+        return ""
+    hashes = {}
+    for variant in ("win64rh", "win64r"):
+        exe = find_exe(variant)
+        if exe is not None:
+            hashes[file_sha256(exe)] = variant
+    for row in builds:
+        if not isinstance(row, dict):
+            continue
+        digest = str(row.get("imageSha256") or "").lower()
+        if digest in hashes and isinstance(row.get("id"), str):
+            return row["id"]
+    return ""
+
+
 def self_check(install=None, workspace=None):
     supervisor = CaptureSupervisor(install, workspace)
     info = supervisor.status()
+    config = supervisor.engine / "packet" / "config" / "client-build.json"
+    captures = supervisor.captures / "logs_research" / "manual_captures"
+    info["config"] = str(config)
+    info["config_ok"] = config.is_file()
+    info["captures_ok"] = captures.is_dir() or supervisor.captures.is_dir()
+    info["build"] = matched_build(supervisor.engine)
+    info["ready"] = bool(info["ready"] and info["config_ok"])
     info["python"] = sys.executable
     return info

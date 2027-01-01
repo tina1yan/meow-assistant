@@ -45,6 +45,11 @@ def packet_roots(extra=()):
         roots.extend(path for path, _label in _directories())
     except (ImportError, OSError, RuntimeError):
         pass
+    try:
+        from yylogs.runtime_paths import install_root
+        roots.append(install_root() / "engine")
+    except (ImportError, OSError):
+        pass
     local = os.environ.get("LOCALAPPDATA")
     if local:
         base = Path(local)
@@ -71,7 +76,7 @@ def allowlists(extra_roots=()):
     lists = {"win64rh": set(), "win64r": set(), "any": set()}
     files = []
     for root in packet_roots(extra_roots):
-        for folder in (root / "runtime" / "packet" / "config", root / "config", root):
+        for folder in (root / "runtime" / "packet" / "config", root / "packet" / "config", root / "config", root):
             for name in LIST_NAMES:
                 path = folder / name
                 data = _read_json(path)
