@@ -22,7 +22,7 @@ from yylogs.icons import app_icon, icon, refresh_icons
 from yylogs.ui_theme import (
     CUSTOM_THEME_COLOR_PREFERENCE, DARK, LIGHT, MIN_UI_FONT_POINT_SIZE, DataTable,
     RowDelegate, apply_readable_default_font, native_palette, normalize_theme_color,
-    palette_with_custom_color, section_rule, widget_theme, workbench_styles,
+    overlay_palette, palette_with_custom_color, section_rule, widget_theme, workbench_styles,
 )
 from yylogs.window_chrome import layout_resize_handles, make_resize_handles, update_maximize_button
 from yylogs.ui_safe import defer_ui_call, deferred_slot, open_url_later
@@ -686,7 +686,7 @@ class Window(QMainWindow):
             from yylogs.buff_monitor_floating import BuffMonitorFloatingWindow
             monitor=BuffMonitorFloatingWindow(self.recording_controls.controller,self,
                                               preferences_path=meter.preferences_path if self.remember_overlays else None,
-                                              theme_palette=self.p)
+                                              theme_palette=overlay_palette())
             self._legacy_buff_monitor=monitor
             monitor.bind_meter(meter)
             monitor.set_scale(meter.scale_percent)
@@ -770,7 +770,7 @@ class Window(QMainWindow):
             from yylogs.boss_resource_floating import BossResourceFloatingWindow
             path=meter.preferences_path if self.remember_overlays else None
             boss=BossResourceFloatingWindow(self.recording_controls,self,
-                                            preferences_path=path,theme_palette=self.p)
+                                            preferences_path=path,theme_palette=overlay_palette())
             self.boss_resource=boss
             boss.set_opacity(self.meow.value('hp/opacity',meter.opacity_slider.value()))
             style=self.meow.value('hp/style',0)
@@ -1000,15 +1000,16 @@ class Window(QMainWindow):
                 actions[name] = field.addAction(symbol, QLineEdit.ActionPosition.LeadingPosition)
             else:
                 action.setIcon(symbol)
-        if hasattr(self, "capture_floating"):self.capture_floating.apply_theme(self.p)
+        overlay=overlay_palette()
+        if hasattr(self, "capture_floating"):self.capture_floating.apply_theme(overlay)
         if getattr(self, "buff_monitors", None):
             for monitor in self.buff_monitors.values():
-                monitor.apply_theme(self.p)
+                monitor.apply_theme(overlay)
         if getattr(self, "_legacy_buff_monitor", None) is not None:
-            self._legacy_buff_monitor.apply_theme(self.p)
+            self._legacy_buff_monitor.apply_theme(overlay)
         elif getattr(self, "buff_monitor", None) is not None:
-            self.buff_monitor.apply_theme(self.p)
-        if getattr(self, "boss_resource", None) is not None:self.boss_resource.apply_theme(self.p)
+            self.buff_monitor.apply_theme(overlay)
+        if getattr(self, "boss_resource", None) is not None:self.boss_resource.apply_theme(overlay)
         if hasattr(self, "theme"):
             self.theme.setText("切换浅色" if self.dark else "切换深色")
             self.theme.setProperty("uiIcon", "sun" if self.dark else "moon")

@@ -8,34 +8,46 @@ from PySide6.QtWidgets import (
 
 
 LIGHT = dict(
-    bg="#f5f6f9", side="#ffffff", panel="#ffffff", raised="#f6f7fa",
-    hover="#f3f4f8", tint="#fceaf1", line="#dfe2e9", grid="#ebedf3",
-    divider="#e8eaf0", text="#232734", muted="#52596c", subtle="#666e81",
-    faint="#9298a8", accent="#d5497d", accent_text="#b42d61", accent_label="#b42d61",
-    primary="#c6356b", primary_hover="#ab2758", primary_text="#ffffff",
-    good="#1e785c", good_bg="#e7f7ef", warn="#905608", warn_bg="#fff5df",
-    danger="#bd344a", danger_bg="#fceef2", track="#e4ebf5", white="#232734",
-    hp="#d4436e", qi="#537ee2", hps="#468879", favorite="#a37300",
+    bg="#f7efe4", side="#fff8f1", panel="#fffdf9", raised="#f4e8db",
+    hover="#f8efe6", tint="#ffe3ee", line="#e4d0c0", grid="#efe2d4",
+    divider="#ead8c8", text="#3d2432", muted="#6b4656", subtle="#7d5666",
+    faint="#a48490", accent="#ff4f8b", accent_text="#c2185b", accent_label="#b01252",
+    primary="#ff4f8b", primary_hover="#e63d78", primary_text="#ffffff",
+    good="#2c8a70", good_bg="#e4f6ef", warn="#9a6a12", warn_bg="#fff4d8",
+    danger="#c43b55", danger_bg="#fdecef", track="#eadfd3", white="#3d2432",
+    hp="#e24b78", qi="#4f86d6", hps="#2c8a70", favorite="#b8860b",
     boss_meter_hp="#d03b42", boss_meter_virtual="#9a7380",
+    brand="#6b2a45", jade="#2c8a70", gold="#c4922e", gold_bg="#fff6df",
 )
 DARK = dict(
-    bg="#15191f", side="#1a1f27", panel="#1e242d", raised="#252d38",
-    hover="#273344", tint="#482c3e", line="#3b485a", grid="#324157",
-    divider="#2a3441", text="#e9f0fb", muted="#becbde", subtle="#a0b2cb",
-    faint="#798ba4", accent="#fb8db7", accent_text="#ffb5d0", accent_label="#ffb5d0",
-    primary="#ffa1c5", primary_hover="#ffbed7", primary_text="#36142a",
-    good="#80ceac", good_bg="#223f3a", warn="#f5cc9e", warn_bg="#49372c",
-    danger="#ffaec0", danger_bg="#432d3a", track="#2a3b53", white="#e9f0fb",
-    hp="#e687a1", qi="#d5538d", hps="#81c4b4", favorite="#f4c649",
+    bg="#1a1216", side="#22181d", panel="#2a1e24", raised="#34262d",
+    hover="#3c2c34", tint="#4a2a38", line="#5a404c", grid="#46343c",
+    divider="#3d2c34", text="#fff6f8", muted="#f0d5de", subtle="#d7b4c0",
+    faint="#b08a98", accent="#ff7eab", accent_text="#ffd0e0", accent_label="#ffd0e0",
+    primary="#ff6b9d", primary_hover="#ff8fb4", primary_text="#3a1224",
+    good="#7dceb0", good_bg="#1e3a32", warn="#f0c36a", warn_bg="#3d3120",
+    danger="#ffb0c0", danger_bg="#432830", track="#3a2a32", white="#fff6f8",
+    hp="#ff8eae", qi="#8eb6f0", hps="#7dceb0", favorite="#f0c36a",
     boss_meter_hp="#ff656c", boss_meter_virtual="#d6a0aa",
+    brand="#ffd0e0", jade="#7dceb0", gold="#f0c36a", gold_bg="#3d3120",
 )
+OVERLAY = dict(DARK)
 
 MIN_UI_FONT_POINT_SIZE = 11.0
 CUSTOM_THEME_COLOR_PREFERENCE = 'custom_theme_color'
 
 
 def base_theme_palette(palette):
-    return DARK if palette['bg'] == DARK['bg'] else LIGHT
+    return DARK if QColor(palette['bg']).lightness() < 128 else LIGHT
+
+
+def overlay_palette():
+    """Combat overlays stay dark and high-contrast, with pink and gold accents."""
+    palette = dict(OVERLAY)
+    palette['accent'] = '#ff7eab'
+    palette['gold'] = '#f0c36a'
+    palette['gold_hi'] = '#ffe2a0'
+    return palette
 
 
 def party_meter_text(palette):
@@ -248,15 +260,34 @@ def workbench_styles(p):
         #sidebar {{ background:{p['side']}; border:none; }}
         #workspaceToolbar {{ background:{p['side']}; border-bottom:1px solid {p['divider']}; }}
         #recordList {{
-            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:10px;
+            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:16px;
         }}
         #archiveWorkspace {{
-            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:10px;
+            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:16px;
         }}
-        #metricBand {{ background:{p['raised']}; border:none; border-radius:10px; }}
+        #metricBand {{ background:{p['raised']}; border:none; border-radius:14px; }}
         #sectionRule {{ background:{p['divider']}; }}
         #settingsWorkspace {{
-            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:10px;
+            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:16px;
+        }}
+        QLabel[kind='brand'], QLabel[kind='title'] {{ color:{p.get('brand', p['text'])}; }}
+        QFrame#brandBanner {{ background:{p['panel']}; border:1px solid {p['divider']}; border-radius:16px; }}
+        QFrame#mechanicAlert {{
+            background:{p.get('gold_bg', p['warn_bg'])}; border:1px solid {p.get('gold', p['warn'])};
+            border-radius:16px;
+        }}
+        QFrame#mechanicAlert[alertLive='true'] {{
+            background:{p['tint']}; border:1px solid {p['accent']};
+        }}
+        QLabel#mechanicAlertText {{
+            color:{p.get('brand', p['text'])}; font-size:28px; font-weight:700;
+        }}
+        QFrame#combatMetric {{
+            background:{p['panel']}; border:1px solid {p['divider']}; border-radius:14px;
+        }}
+        QLabel#combatMetricValue {{ color:{p.get('brand', p['text'])}; font-size:22px; font-weight:700; }}
+        QFrame#secondaryTools {{
+            background:{p['raised']}; border:1px solid {p['divider']}; border-radius:14px;
         }}
         QLabel {{ background:transparent; }}
         QLabel[kind='brand'], QLabel[kind='title'], QLabel[kind='heading'],
